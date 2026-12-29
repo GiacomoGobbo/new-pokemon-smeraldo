@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>New Pokemon Smeraldo</title>
+<style>
+:root{--fondo:#07130f;--piano:#0f211b;--riga:#1f3b31;--testo:#e6f2ec;--spento:#93b0a4;--verde:#35d08f;--ambra:#f2c14e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fondo);color:var(--testo);font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body{display:grid;grid-template-rows:auto 1fr auto}
+header,footer{display:flex;align-items:center;gap:8px;padding:8px 14px;min-height:46px;flex-wrap:wrap}
+h1{font-size:14px;font-weight:600;margin:0 auto 0 0;color:var(--spento)}
+#lobby{display:none;align-items:center;flex-wrap:wrap;gap:6px 8px;border:1px solid var(--riga);background:var(--piano);border-radius:8px;padding:5px 12px}
+#lobby.si{display:flex}#voci{display:contents}
+#lobby .voce{display:inline-flex;align-items:center;gap:5px;font-size:13px;max-width:120px;overflow:hidden;white-space:nowrap}#lobby .voce i{width:8px;height:8px;border-radius:50%;background:var(--riga);flex:none}
+#lobby .voce.collegata i{background:var(--spento)}#lobby .voce.parla{border-color:var(--verde)}#lobby .voce.parla i{background:var(--verde)}#lobby .voce.zitta{color:var(--spento);text-decoration:line-through}
+@media (pointer:coarse){#vel{order:1}#lobby{order:2}}
+#mic[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#04251a;font-weight:700}#lobby b{font:700 17px ui-monospace,Consolas,monospace;letter-spacing:.14em;color:var(--verde)}
+#lobby button{padding:2px 8px}
+#vel{display:flex;gap:6px}#vel button{padding:5px 14px;font-weight:700;touch-action:manipulation}#vel button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#04251a}
+footer button,header button{touch-action:manipulation}
+main{display:grid;place-items:center;min-height:0;position:relative}
+canvas{image-rendering:pixelated;background:#000;display:block;border-radius:4px}
+button,label.b{font:inherit;color:var(--testo);background:var(--piano);border:1px solid var(--riga);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover,label.b:hover{border-color:var(--verde)}button:focus-visible,label.b:focus-within{outline:2px solid var(--verde);outline-offset:2px}
+button.forte{background:var(--verde);border-color:var(--verde);color:#04251a;font-weight:700;padding:11px 26px;font-size:17px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+footer{justify-content:center;font-size:14px}#sal{color:var(--spento);margin-left:6px}
+.velo{position:fixed;inset:0;background:rgba(4,12,9,.9);display:grid;place-items:center;padding:20px;z-index:5;overflow:auto}.velo[hidden]{display:none}
+.carta{max-width:470px;width:100%;background:var(--piano);border:1px solid var(--riga);border-radius:14px;padding:24px}
+.carta h2{margin:0 0 6px;font-size:23px}.carta p{margin:8px 0;color:var(--spento)}.carta .fila{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:5px 0;border-top:1px solid var(--riga)}td:last-child{text-align:right;font-weight:600}
+#avviso{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--ambra);color:#2a1e00;font-weight:600;padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;text-align:center}#avviso.si{opacity:1}
+#tocco{display:none;position:relative;height:216px;touch-action:none;user-select:none;-webkit-user-select:none}
+#tocco div{position:absolute;display:grid;place-items:center;background:var(--piano);border:1px solid var(--riga);font-weight:700;color:var(--spento)}#tocco div.giu{background:var(--verde);color:#04251a}
+@media (pointer:coarse){#tocco{display:block}footer .pc{display:none}body{grid-template-rows:auto 1fr auto auto}main{place-items:start center}}
+@media (pointer:coarse) and (orientation:landscape){#tocco{position:fixed;inset:auto 0 0 0;height:216px;opacity:.75;pointer-events:none}#tocco div{pointer-events:auto}footer{display:none}header{position:fixed;right:0;top:0;z-index:2;padding:4px}h1{display:none}body{grid-template-rows:1fr}main{place-items:center}}
+@media (prefers-reduced-motion:reduce){#avviso{transition:none}}
+</style></head><body>
+<header><h1>New Pokemon Smeraldo</h1><div id="lobby"><span>Lobby</span><b id="cod"></b><span id="quanti"></span><button id="copia" type="button">Copia</button><button id="mic" type="button" aria-pressed="false">Microfono: no</button><span id="voci"></span></div><div id="vel" role="group" aria-label="Velocità di gioco"><button type="button" data-v="2" aria-pressed="false">x2</button><button type="button" data-v="3" aria-pressed="false">x3</button></div></header>
+<main><canvas id="c" width="240" height="160"></canvas></main>
+<div id="tocco" aria-hidden="true"></div>
+<footer><label class="b">Carica salvataggio<input id="file" type="file" accept=".sav,.srm"></label><button id="scarica" type="button">Scarica salvataggio</button><button id="muto" type="button">Audio: sì</button><button id="pieno" type="button" class="pc">Schermo intero</button><button id="aiuto" type="button">Comandi</button><button id="sblocca" type="button">Sblocca</button><button id="diagnosi" type="button" hidden>Scarica diagnosi</button><span id="sal" role="status"></span></footer>
+<div id="avviso" role="status"></div>
+<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 7 (2 contro 1, velocità di lobby, doppio corretto)</p></div></div>
+<div class="velo" id="guida" hidden><div class="carta"><h2>Comandi</h2><table><tr><td>Muoversi</td><td>Frecce</td></tr><tr><td>A (conferma, parla)</td><td>X</td></tr><tr><td>B (annulla, corri)</td><td>Z</td></tr><tr><td>Start (menu)</td><td>Invio</td></tr><tr><td>Select</td><td>Backspace</td></tr><tr><td>L / R</td><td>A / S</td></tr><tr><td>Gioco veloce (non in lobby)</td><td>Spazio premuto</td></tr></table><p>Funziona anche un controller collegato al computer.</p><p>Il gioco si conserva in questo browser quando salvi dal menu con SALVA. Ogni tanto scarica anche una copia: se cancelli i dati del browser, quella resta.</p><p style="font-size:13px">Emulatore: mGBA 0.10.2 di Vicki Pfau e altri, licenza MPL 2.0, codice su github.com/mgba-emu/mgba. Collegamento: PeerJS, licenza MIT.</p><div class="fila"><button id="chiudi" type="button">Chiudi</button></div></div></div>
+<script>/*MGBA*/</script>
+<script>/*PEER*/</script>
+<script id="rom" type="application/octet-stream">/*ROM*/</script>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),SLOT="nps"+(location.hash.slice(1)||"");
+let m,romp,savp,ew,parti=false,muto=false,ultimoSav=0,veloce=false;
+/* ---------- salvataggi: IndexedDB, con copia in localStorage */
+const db=()=>new Promise((s,n)=>{const r=indexedDB.open("nps",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>s(r.result);r.onerror=()=>n(r.error)});
+async function leggi(){try{const d=await db();const v=await new Promise((s,n)=>{const q=d.transaction("s").objectStore("s").get(SLOT);q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error)});if(v)return new Uint8Array(v)}catch(e){}
+ try{const t=localStorage.getItem(SLOT);if(t)return Uint8Array.from(atob(t),c=>c.charCodeAt(0))}catch(e){}return null}
+async function conserva(b){let ok=false;try{const d=await db();await new Promise((s,n)=>{const t=d.transaction("s","readwrite");t.objectStore("s").put(b.slice().buffer,SLOT);t.oncomplete=s;t.onerror=()=>n(t.error)});ok=true}catch(e){}
+ try{let t="";for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));localStorage.setItem(SLOT,btoa(t));ok=true}catch(e){}
+ $("sal").textContent=ok?"Salvato alle "+new Date().toLocaleTimeString("it",{hour:"2-digit",minute:"2-digit"}):"Il browser non conserva i dati: scarica il salvataggio!";if(!ok)avviso("Attenzione: scarica il salvataggio prima di chiudere!",8000)}
+const savAttuale=()=>{const n=m._w_savesize();const p=m._w_saveptr();return m.HEAPU8.slice(p,p+n)};
+const somma=b=>{let h=5381;for(let i=0;i<b.length;i++)h=(h*33^b[i])>>>0;return h};
+let inAttesa=0;
+function controllaSav(){const b=savAttuale(),h=somma(b);if(h===ultimoSav){inAttesa=0;return}if(h===inAttesa){ultimoSav=h;inAttesa=0;foto=[];conserva(b)}else inAttesa=h}
+function mettiSav(b){const v=new Uint8Array(131072).fill(255);v.set(b.subarray(0,131072));m.HEAPU8.set(v,savp)}
+async function caricaFile(f){if(!f)return;const b=new Uint8Array(await f.arrayBuffer());if(b.length<65536||b.length>262144){avviso("Questo file non sembra un salvataggio .sav");return}
+ if(parti&&!confirm("Sostituire la partita in corso con questo salvataggio?"))return;lascia(false);if(parti){mettiSav(b);m._w_sav(savp,131072);foto=[]}else pronto(b);ultimoSav=0;conserva(b);avviso("Salvataggio caricato")}
+/* ---------- avviso */
+let ta;function avviso(t,ms=3500){$("avviso").textContent=t;$("avviso").classList.add("si");clearTimeout(ta);ta=setTimeout(()=>$("avviso").classList.remove("si"),ms)}
+/* ---------- comandi */
+const T={KeyX:1,KeyZ:2,Backspace:4,Enter:8,ArrowRight:16,ArrowLeft:32,ArrowUp:64,ArrowDown:128,KeyS:256,KeyA:512};let tasti=0,dita=0,tocchi=0;
+addEventListener("keydown",e=>{if(!parti||!$("guida").hidden)return;if(e.code==="Space"){veloce=true;e.preventDefault()}const k=T[e.code];if(k&&!e.ctrlKey&&!e.metaKey){if(!e.repeat){tasti|=k;tocchi|=k}e.preventDefault()}});
+addEventListener("keyup",e=>{if(e.code==="Space")veloce=false;const k=T[e.code];if(k)tasti&=~k});addEventListener("blur",()=>{tasti=0;veloce=false});
+function pad(){let k=0;for(const g of navigator.getGamepads?navigator.getGamepads():[]){if(!g||!g.connected)continue;const p=i=>g.buttons[i]&&g.buttons[i].pressed,a=g.axes;
+ if(p(0))k|=1;if(p(1)||p(2))k|=2;if(p(8))k|=4;if(p(9))k|=8;if(p(15)||a[0]>.5)k|=16;if(p(14)||a[0]<-.5)k|=32;if(p(12)||a[1]<-.5)k|=64;if(p(13)||a[1]>.5)k|=128;if(p(5))k|=256;if(p(4))k|=512}return k}
+{const t=$("tocco"),zone=[];const z=(n,k,s)=>{const d=document.createElement("div");d.textContent=n;d.style.cssText=s;t.append(d);zone.push([d,k])};
+ const c="width:54px;height:54px;border-radius:10px;";z("▲",64,c+"left:66px;top:36px");z("▼",128,c+"left:66px;top:140px");z("◀",32,c+"left:14px;top:88px");z("▶",16,c+"left:118px;top:88px");
+ const r="width:70px;height:70px;border-radius:50%;font-size:22px;";z("A",1,r+"right:14px;top:44px");z("B",2,r+"right:92px;top:96px");
+ const p="width:62px;height:30px;border-radius:15px;font-size:12px;";z("L",512,p+"left:14px;top:0");z("R",256,p+"right:14px;top:0");z("START",8,p+"right:14px;bottom:4px");z("SELECT",4,p+"right:82px;bottom:4px");
+ const g=e=>{if(e.cancelable)e.preventDefault();const era=dita;dita=0;for(const[d,k]of zone){const q=d.getBoundingClientRect();let s=false;for(const f of e.touches)if(f.clientX>q.left-8&&f.clientX<q.right+8&&f.clientY>q.top-8&&f.clientY<q.bottom+8)s=true;d.classList.toggle("giu",s);if(s)dita|=k}tocchi|=dita&~era};
+ for(const e of["touchstart","touchmove","touchend","touchcancel"])t.addEventListener(e,g,{passive:false})}
+/* ---------- schermo e audio */
+let cx=$("c").getContext("2d");const im=cx.createImageData(240,160);
+/* se il sistema toglie la memoria allo schermo, se ne crea uno nuovo */
+function nuovaTela(){const v=$("c"),n=v.cloneNode(false);v.replaceWith(n);cx=n.getContext("2d");n.addEventListener("contextlost",()=>setTimeout(nuovaTela,50));misura()}$("c").addEventListener("contextlost",()=>setTimeout(nuovaTela,50));
+function misura(){const r=document.querySelector("main").getBoundingClientRect(),d=devicePixelRatio||1;let s=Math.min(r.width*d/240,r.height*d/160);if(s>=2)s=Math.floor(s);$("c").style.width=240*s/d+"px";$("c").style.height=160*s/d+"px"}addEventListener("resize",misura);
+let ac,quando=0,SR=48000,sil=null,fermo=0,ultT=-1;
+/* iPhone e iPad: senza questo l'interruttore silenzioso zittisce la pagina; l'audio va inoltre riavviato da un tocco dopo ogni interruzione */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function silenzio(){const n=8000,b=new Uint8Array(44+n*2),d=new DataView(b.buffer),t=(p,x)=>{for(let i=0;i<x.length;i++)b[p+i]=x.charCodeAt(i)};t(0,"RIFF");d.setUint32(4,36+n*2,true);t(8,"WAVEfmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);t(36,"data");d.setUint32(40,n*2,true);
+ let x="";for(const v of b)x+=String.fromCharCode(v);const a=document.createElement("audio");a.src="data:audio/wav;base64,"+btoa(x);a.loop=true;a.setAttribute("playsinline","");a.disableRemotePlayback=true;return a}
+function nuovoAc(){try{if(ac)ac.close().catch(()=>{})}catch(e){}ac=null;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}quando=0;fermo=0;ultT=-1}
+function sveglia(){vociRiparti();if(muto||!ac)return;if(fermo>=2)nuovoAc();if(!ac)return;
+ if(IOS){try{if(navigator.audioSession)navigator.audioSession.type=V.mic?"play-and-record":"playback"}catch(e){}if(!sil)sil=silenzio();if(sil.paused){const q=sil.play();if(q)q.catch(()=>{})}}
+ if(ac.state!=="running"){try{const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,SR);s.connect(ac.destination);s.start(0)}catch(e){}const q=ac.resume();if(q)q.then(scritta,()=>{})}scritta()}
+const attivo=()=>!!ac&&ac.state==="running"&&fermo<2;
+function scritta(){$("muto").textContent=muto?"Audio: no":!parti||attivo()?"Audio: sì":"Audio: tocca per attivare"}
+for(const e of["touchend","pointerup","click","keydown"])addEventListener(e,ev=>{if(parti&&ev.target!==$("muto"))sveglia()},{capture:true,passive:true});
+document.addEventListener("visibilitychange",()=>{if(!parti)return;if(document.hidden){if(sil)sil.pause()}else sveglia()});
+setInterval(()=>{if(!parti||!ac)return;if(ac.state==="running"&&!document.hidden){fermo=ac.currentTime===ultT?fermo+1:0;ultT=ac.currentTime}scritta()},700);
+function suona(){const n=m._w_audio();if(!ac||muto||!n||ac.state!=="running")return;const p=m._w_snd()>>1,b=ac.createBuffer(2,n,SR),l=b.getChannelData(0),r=b.getChannelData(1);
+ for(let i=0;i<n;i++){l[i]=m.HEAP16[p+2*i]/32768;r[i]=m.HEAP16[p+2*i+1]/32768}const t=ac.currentTime;if(quando<t+.01)quando=t+.05;if(quando>t+.25)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(quando);quando+=b.duration}
+/* ---------- ciclo: 59,73 fotogrammi al secondo, anche con la scheda in secondo piano */
+const PASSO=1000/59.7275;let prima=0,resto=0,conta=0;
+let vel=1,velOra=1,ultC=0;
+const velGiusta=()=>L.modo&&L.dentro?(L.modo==="ospita"?vel:L.vel||1):L.modo?1:vel;
+function velMostra(){const v=L.modo==="entra"&&L.dentro?L.vel||1:vel;for(const b of document.querySelectorAll("#vel button")){b.setAttribute("aria-pressed",+b.dataset.v===v);b.style.opacity=L.modo==="entra"&&L.dentro?".6":""}}
+/* in lobby la velocita' la decide chi l'ha creata e vale per tutti */
+function impostaVel(v){if(L.modo==="entra"&&L.dentro){avviso("La velocità la sceglie chi ha creato la lobby.");return}
+ vel=vel===v?1:v;velMostra();if(L.modo==="ospita"&&L.dentro){velManda();avviso(vel>1?"Velocità x"+vel+" per tutta la lobby.":"Velocità normale per tutta la lobby.")}}
+const velManda=()=>{const b=pacco(255,105,[vel]);for(const c of L.ospiti.values())manda(c,b)};
+function velRicevi(v){v=v===2||v===3?v:1;if(v===(L.vel||1))return;L.vel=v;velMostra();avviso(v>1?"Chi ospita ha messo la velocità x"+v+".":"Chi ospita ha rimesso la velocità normale.")}
+for(const b of document.querySelectorAll("#vel button"))b.onclick=()=>{b.blur();impostaVel(+b.dataset.v)};
+function giro(t){if(!parti)return;let dt=t-prima;prima=t;if(dt<0)dt=0;if(dt>250)dt=250;const v=veloce&&!L.modo?4:velGiusta();if(v!==velOra){velOra=v;m._w_rate(SR,v)}
+ resto+=dt*v;let n=0;while(resto>=PASSO){resto-=PASSO;n++;const k=tasti|dita|tocchi|pad();tocchi=0;if(resto>=PASSO&&v>1)m._w_salta(k);else m._w_run(k);rete();guardia(k);if(++conta%v===0)suona();if(n>=16*v||performance.now()-t>40){if(resto>PASSO)resto=0;break}}
+ if(t-ultC>250){ultC=t;controllaSav()}
+ if(n){const p=m._w_fb();im.data.set(m.HEAPU8.subarray(p,p+153600));cx.putImageData(im,0,0)}}
+/* ---------- rete di sicurezza: istantanee degli ultimi secondi, per uscire da un blocco */
+const r32=a=>m._r32(a)>>>0;let foto=[],dimF=0,bufF=0,fermoDa=0,impronta="",colpi=0,sordo=0,sordoDa=0,tocco=0,prove=0,ultBlocco=-1e9,kPrec=0,diag=null;
+const inLotta=()=>{const c=(r32(0x30022c4)&~1)>>>0;return c===0x8038420||c===0x8038424};
+const impr=()=>[0x2024214,0x2024068,0x3005d04,0x20383f0,0x20240ac,0x2024104,0x20383fc].map(r32).join();
+function scatta(){if(!dimF){dimF=m._w_stdim();bufF=m._w_alloc(dimF)}m._w_stsalva(bufF);return m.HEAPU8.slice(bufF,bufF+dimF)}
+function guardia(k){
+ const nuovo=k&~kPrec&1;kPrec=k;
+ if(conta%600===0&&!colpi&&!sordo&&!(L.modo&&g8(Z+0x23b6))){foto.push({c:conta,b:scatta()});if(foto.length>6)foto.shift()}
+ /* il gioco non legge piu' i tasti: ciclo principale fermo */
+ if(nuovo){tocco=conta;sordoDa=sordoDa||conta}if(tocco){if(g32k()&1){tocco=0;sordo=0;sordoDa=0}else if(conta-tocco>8){tocco=0;sordo++}}
+ if(conta%6===0||nuovo){if(!inLotta()||(L.modo&&g8(Z+0x23b6))){colpi=0;fermoDa=conta;impronta=""}
+  else{const i=impr();if(i!==impronta||(r32(0x3005d04)===0x803be79&&r32(0x2024068)&5)){impronta=i;fermoDa=conta;colpi=0}else if(nuovo&&conta-fermoDa>300)colpi++}}
+ if((sordo>=4&&conta-sordoDa>240)||(colpi>=4&&conta-fermoDa>900))blocco()}
+const g32k=()=>m._r16(0x30022e8);
+function blocco(){const quando=sordo>=4?sordoDa:fermoDa;sordo=colpi=tocco=sordoDa=0;fermoDa=conta;diag={quando,conta,ora:scatta(),prima:foto.slice(-2).map(f=>f.b)};$("diagnosi").hidden=false;
+ if(L.modo&&g8(Z+0x23b6)){avviso("Il gioco sembra fermo. Se resta così, esci dalla lobby.",6000);return}
+ if(indietro(quando))avviso("Il gioco si era bloccato: l'ho riportato indietro di qualche secondo.",7000)}
+function indietro(quando){if(conta-ultBlocco>3600)prove=0;ultBlocco=conta;const b=foto.filter(f=>f.c<=quando-60);let i=b.length-1-prove;prove++;if(i<0)i=0;const f=b[i];if(!f)return false;
+ m.HEAPU8.set(f.b,bufF);if(!m._w_stcarica(bufF))return false;foto=b.slice(0,i+1);m._w_rate(SR,velOra);
+ if(pronta()){s16(Z+10,g16(Z+8));s16(Z+12,g16(Z+14));L.coda=[]}sordo=colpi=tocco=sordoDa=0;fermoDa=conta;tasti=dita=tocchi=0;return true}
+function animazione(){requestAnimationFrame(animazione);giro(performance.now())}
+try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16)"])));w.onmessage=()=>{const t=performance.now();if(t-prima>40)giro(t)}}catch(e){setInterval(()=>{const t=performance.now();if(t-prima>40)giro(t)},16)}
+/* ---------- rete: memoria del gioco */
+const Z=0x3d000,LB=0x3f700,MAGIA=0x324b4e4c,AN=4096,VER=4;
+const g8=a=>m.HEAPU8[ew+a],s8=(a,v)=>{m.HEAPU8[ew+a]=v},g16=a=>g8(a)|g8(a+1)<<8,s16=(a,v)=>{s8(a,v&255);s8(a+1,v>>8&255)};
+const pronta=()=>(g16(Z)|g16(Z+2)<<16)===MAGIA;
+const pacco=(da,tipo,d=[])=>Uint8Array.from([d.length+4&255,d.length+4>>8,da,tipo,...d]);
+const L={modo:null,codice:"",id:0,ospiti:new Map(),host:null,peer:null,coda:[],attesa:new Set(),tent:0,gen:0};
+function uscita(){const w=g16(Z+8),r=g16(Z+10),n=(w-r)&65535;if(!n)return null;s16(Z+10,w);if(n>AN)return null;const b=new Uint8Array(n);for(let i=0;i<n;i++)b[i]=g8(Z+16+((r+i)&4095));return b}
+function entrata(){while(L.coda.length){const b=L.coda[0],w=g16(Z+12),r=g16(Z+14);if(AN-((w-r)&65535)<=b.length+8)return;for(let i=0;i<b.length;i++)s8(Z+0x1010+((w+i)&4095),b[i]);s16(Z+12,(w+b.length)&65535);L.coda.shift()}}
+function* taglia(b){let p=0;while(p+4<=b.length){const n=b[p]|b[p+1]<<8;if(n<4||n>264||p+n>b.length)return;yield b.slice(p,p+n);p+=n}}
+const manda=(c,b)=>{try{if(c.con.open)c.con.send(b)}catch(e){}};
+const giocatori=()=>L.modo==="ospita"?1+L.ospiti.size:L.quanti||2;
+function mostra(){velMostra();const d=L.modo&&L.dentro;$("lobby").classList.toggle("si",!!d);if(d){$("cod").textContent=L.codice;$("quanti").textContent=giocatori()+" su 4"}misura()}
+function esito(st,err){if(pronta()){s8(LB+3,err||0);s8(LB+2,st)}}
+function rete(){
+ if(!pronta())return;s8(LB,1);s8(0x3f740,L.modo?velGiusta():1);
+ const k=g8(LB+1);if(k){s8(LB+1,0);if(k===1)crea();else if(k===2){let c="";for(let i=0;i<6;i++)c+=String.fromCharCode(g8(LB+5+i));L.tent=0;entra(c)}else lascia(true)}
+ const den=L.modo&&L.dentro;
+ if(den){if(g8(LB+2)!==2)s8(LB+2,2);s8(LB+4,giocatori());for(let i=0;i<6;i++)s8(LB+5+i,L.codice.charCodeAt(i));
+  if(g8(Z+4)!==1||g8(Z+5)!==L.id){s16(Z+10,g16(Z+8));s8(Z+5,L.id);s8(Z+4,1)}
+  const b=uscita();if(b){if(L.modo==="ospita")for(const c of L.ospiti.values())manda(c,b);else manda(L.host,b)}
+  entrata()
+ }else{if(g8(LB+2)===2)s8(LB+2,0);if(g8(Z+4))s8(Z+4,0)}}
+const alGioco=b=>{L.coda.push(b);if(L.coda.length>4000)L.coda=[]};
+/* ---------- punto d'incontro (PeerJS) e collegamento diretto cifrato (WebRTC) */
+const PRE="npsmeraldo3-",OPZ=()=>Object.assign({debug:0},window.NPS_PEER||{});
+const caso=n=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZ",r=crypto.getRandomValues(new Uint32Array(n));return Array.from(r,x=>a[x%a.length]).join("")};
+const chiudiC=c=>{if(!c||c.finito)return;c.finito=true;try{c.con.close()}catch(e){}};
+function lascia(){L.gen++;vociFine();clearTimeout(L.tm);for(const c of L.ospiti.values())chiudiC(c);for(const c of L.attesa)chiudiC(c);chiudiC(L.host);const p=L.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},200);Object.assign(L,{modo:null,dentro:false,host:null,peer:null,coda:[],id:0,vel:1,ospiti:new Map(),attesa:new Set()});mostra()}
+function fallito(err,testo){const era=L.modo;lascia();if(era)esito(3,err);if(testo)avviso(testo,5000)}
+/* se cade solo il servizio d'incontro, chi e' gia' collegato continua a giocare: si riprova piano */
+function riaggancia(p,g){setTimeout(()=>{if(g===L.gen&&!p.destroyed&&p.disconnected){try{p.reconnect()}catch(e){}riaggancia(p,g)}},5000)}
+/* chi ospita */
+function crea(codice,prova=0){lascia();const g=L.gen;L.modo="ospita";L.codice=codice||caso(6);L.id=0;
+ L.tm=setTimeout(()=>{if(g===L.gen&&!L.dentro)fallito(3)},20000);
+ const p=L.peer=new Peer(PRE+L.codice,OPZ());
+ p.on("open",()=>{if(g!==L.gen||L.dentro)return;L.dentro=true;clearTimeout(L.tm);esito(2);mostra();avviso("Lobby creata: "+L.codice+". Per parlare accendi il microfono in alto.",6000)});
+ p.on("disconnected",()=>{if(g===L.gen&&L.dentro)riaggancia(p,g)});
+ p.on("error",e=>{if(g!==L.gen||L.dentro)return;if(e.type==="unavailable-id"&&prova<4)crea(null,prova+1);else fallito(3)});
+ p.on("connection",con=>accogli(con,g));p.on("call",c=>rispondi(c,g))}
+function accogli(con,g){const c={con};L.attesa.add(c);setTimeout(()=>{if(c.id==null)via()},30000);
+ const via=()=>{if(c.fuori)return;c.fuori=true;L.attesa.delete(c);chiudiC(c);if(g===L.gen&&c.id!=null&&L.ospiti.get(c.id)===c){L.ospiti.delete(c.id);const b=pacco(c.id,11);alGioco(b);for(const d of L.ospiti.values())manda(d,b);dillo();avviso("Un amico è uscito dalla lobby")}};
+ con.on("close",via);con.on("error",via);con.on("iceStateChanged",t=>{if(t==="failed"||t==="closed")via()});
+ con.on("data",q=>{if(g!==L.gen||c.fuori)return;const t=[];for(const b of taglia(new Uint8Array(q))){
+   if(b[3]===102&&c.id==null){let id=1;while(id<4&&L.ospiti.has(id))id++;const no=b[4]!==VER?1:id>3?2:0;if(no){manda(c,pacco(255,101,[no]));setTimeout(via,800);return}
+    c.id=id;L.attesa.delete(c);L.ospiti.set(id,c);manda(c,pacco(255,100,[id]));dillo();avviso("Un amico è entrato nella lobby!")}
+   else if(b[3]<100&&c.id!=null){b[2]=c.id;alGioco(b);t.push(b)}}
+  if(t.length)for(const d of L.ospiti.values())if(d!==c)for(const b of t)manda(d,b)})}
+function dillo(){mostra();velManda();const b=pacco(255,103,[giocatori()]);for(const c of L.ospiti.values())manda(c,b);
+ for(const[i,c]of L.ospiti){const d=[];for(const[j,o]of L.ospiti)if(j!==i){const t=new TextEncoder().encode(o.con.peer);if(t.length<80)d.push(j,t.length,...t)}manda(c,pacco(255,104,d))}
+ vociElenco(new Map([...L.ospiti].map(([i,c])=>[i,c.con.peer])))}
+function leggiElenco(b){const m_=new Map([[0,PRE+L.codice]]);let p=4;while(p+2<=b.length){const i=b[p],n=b[p+1];if(i>0&&i<4&&p+2+n<=b.length)m_.set(i,new TextDecoder().decode(b.slice(p+2,p+2+n)));p+=2+n}vociElenco(m_)}
+/* chi entra */
+function p_voce(p,g){p.on("call",c=>rispondi(c,g));p.on("disconnected",()=>{if(g===L.gen&&L.dentro)riaggancia(p,g)})}
+function entra(codice){const tent=L.tent;lascia();const g=L.gen;L.modo="entra";L.codice=codice;const p=L.peer=new Peer(OPZ());p_voce(L.peer,L.gen);
+ const ko=e=>{if(g!==L.gen)return;if(tent>0&&tent<4||L.dentro){const t=L.dentro?1:tent+1;if(L.dentro)avviso("Collegamento interrotto: provo a rientrare...",6000);lascia();const h=L.gen;setTimeout(()=>{if(h===L.gen){L.tent=t;entra(codice)}},3000)}
+  else fallito(e,tent?"Collegamento perso. Rientra dalla voce ONLINE.":"")};
+ L.tm=setTimeout(()=>{if(!L.dentro)ko(3)},25000);
+ p.on("error",e=>{if(g===L.gen&&!L.dentro)ko(e.type==="peer-unavailable"?1:3)});
+ p.on("open",()=>{if(g!==L.gen||L.host)return;const con=p.connect(PRE+codice,{reliable:true,serialization:"raw"}),c=L.host={con};
+  con.on("open",()=>manda(c,pacco(255,102,[VER])));con.on("close",()=>ko(3));con.on("error",()=>ko(3));con.on("iceStateChanged",t=>{if(t==="failed")ko(3)});
+  con.on("data",q=>{if(g!==L.gen)return;for(const b of taglia(new Uint8Array(q))){if(b[3]===100){L.id=b[4];L.dentro=true;L.tent=0;clearTimeout(L.tm);esito(2);mostra();avviso("Sei nella lobby "+codice+"! Per parlare accendi il microfono in alto.",5000)}
+   else if(b[3]===101){fallito(b[4]===2?2:3,b[4]===1?"Avete due versioni diverse del gioco: usate lo stesso file.":"");return}else if(b[3]===103){L.quanti=b[4];mostra()}else if(b[3]===104){leggiElenco(b)}else if(b[3]===105){velRicevi(b[4])}else if(L.dentro)alGioco(b)}})})}
+addEventListener("pagehide",()=>{if(L.modo)lascia()});
+addEventListener("beforeunload",e=>{if(L.modo&&L.dentro){e.preventDefault();e.returnValue=""}});
+/* ---------- chat vocale: ogni coppia di giocatori si collega direttamente; chi ha il numero piu' basso chiama */
+const V={mic:null,muta:null,cl:new Map(),zitti:new Set(),chiede:false,livello:0,an:null};   /* cl: numero -> {id peer, call, audio, prove} */
+const ioId=()=>L.modo==="ospita"?0:L.id;
+const mutaT=()=>{if(V.muta&&V.muta.readyState==="live")return V.muta;try{const d=ac.createMediaStreamDestination();V.nodo=d;V.muta=d.stream.getAudioTracks()[0]}catch(e){V.muta=null}return V.muta};
+const traccia=()=>V.mic||mutaT();
+function nomeDi(i){if(!pronta())return"Giocatore "+(i+1);let t="";for(let k=0;k<7;k++){const c=g8(Z+0x2010+i*0xa8+144+k);if(c===255||(!c&&!t))break;t+=c>=0xbb&&c<0xd5?String.fromCharCode(65+c-0xbb):c>=0xd5&&c<0xef?String.fromCharCode(97+c-0xd5):c>=0xa1&&c<0xab?String.fromCharCode(48+c-0xa1):c===0?" ":"·"}return t.trim()||"Giocatore "+(i+1)}
+/* elenco {numero: id peer} degli altri: si aprono i collegamenti nuovi e si chiudono quelli di chi e' uscito */
+function vociElenco(m_){for(const[i,v]of V.cl)if(m_.get(i)!==v.id){vociChiudi(v);V.cl.delete(i);V.zitti.delete(i)}
+ for(const[i,id]of m_)if(i!==ioId()&&!V.cl.has(i)){const v={i,id,call:null,audio:null,prove:0};V.cl.set(i,v);if(ioId()<i)chiama(v)}vociMostra()}
+function vociChiudi(v){v.via=true;clearTimeout(v.tm);const c=v.call;v.call=null;if(c)try{c.close()}catch(e){}if(v.audio){v.audio.pause();v.audio.srcObject=null;v.audio=null}}
+function chiama(v){if(v.via||!L.peer||L.peer.destroyed)return;const t=traccia();if(!t)return;v.prove++;let c;try{if(!L.peer.disconnected)c=L.peer.call(v.id,new MediaStream([t]))}catch(e){}
+ if(c)collega(v,c);clearTimeout(v.tm);v.tm=setTimeout(()=>{if(!v.via&&!v.audio&&v.prove<8){const k=v.call;v.call=null;if(k)try{k.close()}catch(e){}chiama(v)}},c?12000:4000)}
+function collega(v,c){v.call=c;v.sd=v.se=0;aggiornaTraccia(v);
+ c.on("stream",st=>{if(v.via||v.call!==c||v.audio&&v.audio.srcObject===st)return;const a=v.audio||document.createElement("audio");a.autoplay=true;a.setAttribute("playsinline","");a.srcObject=st;a.muted=V.zitti.has(v.i);v.audio=a;v.prove=0;const q=a.play();if(q)q.catch(()=>{});aggiornaTraccia(v);vociMostra()});
+ const giu=()=>{if(v.via||v.call!==c)return;v.call=null;if(v.audio){v.audio.pause();v.audio.srcObject=null;v.audio=null}vociMostra();if(ioId()<v.i&&v.prove<8){clearTimeout(v.tm);v.tm=setTimeout(()=>chiama(v),3000)}};
+ c.on("close",giu);c.on("error",giu);c.on("iceStateChanged",s=>{if(s==="failed"||s==="closed")giu()})}
+/* chiamata in arrivo: si risponde solo a chi e' nella nostra lobby */
+function rispondi(c,g,volte=0){if(g!==L.gen)return;for(const v of V.cl.values())if(v.id===c.peer&&v.i<ioId()){const t=traccia();if(!t)break;const era=v.call;v.call=null;if(era)try{era.close()}catch(e){}collega(v,c);c.answer(new MediaStream([t]));return}
+ if(volte<10)setTimeout(()=>rispondi(c,g,volte+1),500);else try{c.close()}catch(e){}}
+function aggiornaTraccia(v){const p=v.call&&v.call.peerConnection,t=traccia();if(!p||!t)return;for(const s of p.getSenders())if(s.track!==t)s.replaceTrack(t).catch(()=>{})}
+function vociRiparti(){for(const v of V.cl.values())if(v.audio&&v.audio.paused){const q=v.audio.play();if(q)q.catch(()=>{})}}
+function vociFine(){for(const v of V.cl.values())vociChiudi(v);V.cl.clear();V.zitti.clear();micSpento();V.muta=null;vociMostra()}
+function micSpento(){const t=V.mic;V.mic=null;V.livello=0;if(V.src)try{V.src.disconnect()}catch(e){}V.src=V.an=null;for(const v of V.cl.values())aggiornaTraccia(v);if(t){t.onended=null;t.stop();if(IOS)try{navigator.audioSession.type="playback"}catch(e){}}vociMostra()}
+async function micAcceso(){if(V.chiede)return;const g=L.gen;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){avviso(IOS?"L'iPhone non dà il microfono a un gioco aperto come file. Puoi comunque ascoltare gli amici.":"Questo browser non dà il microfono a un gioco aperto come file. Prova con Chrome o Edge.",8000);return}
+ V.chiede=true;vociMostra();if(IOS)try{navigator.audioSession.type="play-and-record"}catch(e){}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}),t=st.getAudioTracks()[0];
+  if(g!==L.gen||!L.dentro){t.stop();throw 0}
+  V.mic=t;t.onended=()=>{if(V.mic===t){micSpento();avviso("Il microfono si è spento.")}};for(const v of V.cl.values())aggiornaTraccia(v);
+  try{V.src=ac.createMediaStreamSource(st);V.an=ac.createAnalyser();V.an.fftSize=16384;V.src.connect(V.an)}catch(e){}
+  avviso("Microfono acceso: gli amici ti sentono.")
+ }catch(e){if(IOS)try{navigator.audioSession.type="playback"}catch(x){}if(e)avviso(e.name==="NotFoundError"?"Non trovo nessun microfono.":e.name==="NotReadableError"?"Il microfono è occupato da un'altra app.":"Il microfono non è permesso. Consentilo nelle impostazioni del browser. Puoi comunque ascoltare gli amici.",7000)}
+ V.chiede=false;sveglia();vociMostra()}
+$("mic").onclick=e=>{e.target.blur();if(V.mic)micSpento();else micAcceso()};
+function vociMostra(){const b=$("mic");b.textContent=V.chiede?"Microfono...":V.mic?"Microfono: sì":"Microfono: no";b.setAttribute("aria-pressed",!!V.mic);
+ const box=$("voci"),ids=[...V.cl.keys()].sort();while(box.children.length>ids.length)box.lastChild.remove();while(box.children.length<ids.length){const n=document.createElement("button");n.type="button";n.append(document.createElement("i"),document.createElement("span"));n.onclick=()=>{n.blur();const i=+n.dataset.i;if(V.zitti.has(i))V.zitti.delete(i);else V.zitti.add(i);const v=V.cl.get(i);if(v&&v.audio)v.audio.muted=V.zitti.has(i);vociMostra()};box.append(n)}
+ ids.forEach((i,k)=>{const n=box.children[k],v=V.cl.get(i),z=V.zitti.has(i);n.dataset.i=i;n.lastChild.textContent=nomeDi(i);n.className="voce"+(v.audio?" collegata":"")+(v.parla&&!z?" parla":"")+(z?" zitta":"");n.title=v.audio?(z?"Tocca per riascoltare":"Tocca per non sentire questo giocatore"):"Voce non ancora collegata"})
+ const n=ids.length+":"+(L.modo&&L.dentro);if(n!==V.ult){V.ult=n;misura()}}
+setInterval(()=>{if(!V.cl.size)return;for(const v of V.cl.values()){const p=v.call&&v.call.peerConnection;if(!p||!v.audio){v.parla=false;continue}p.getStats().then(q=>{q.forEach(x=>{if(x.type==="inbound-rtp"&&(x.kind||x.mediaType)==="audio"&&x.totalSamplesDuration!=null){const dt=x.totalSamplesDuration-(v.sd||0),de=x.totalAudioEnergy-(v.se||0);v.sd=x.totalSamplesDuration;v.se=x.totalAudioEnergy;if(dt>0&&Math.sqrt(Math.max(0,de)/dt)>.008)v.quando=performance.now()}})}).catch(()=>{});v.parla=performance.now()-(v.quando||-1e9)<600}
+ if(V.an){const d=new Uint8Array(V.an.fftSize);V.an.getByteTimeDomainData(d);let q=0;for(const x of d)q=Math.max(q,Math.abs(x-128));V.livello=q/128}$("mic").style.boxShadow=V.mic&&V.livello>.04?"0 0 0 3px rgba(53,208,143,.45)":"";vociMostra()},250);
+/* ---------- avvio */
+function pronto(sav){mettiSav(sav||new Uint8Array(0));$("stato").textContent=sav?"Salvataggio pronto: scegli CONTINUA nel gioco.":"Nuova partita. Se hai già un salvataggio, caricalo qui.";$("gioca").disabled=false}
+async function prepara(){try{const t=$("rom").textContent.trim();$("rom").textContent="";const z=Uint8Array.from(atob(t),c=>c.charCodeAt(0));const rom=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  m=await MGBA();romp=m._w_alloc(rom.length);m.HEAPU8.set(rom,romp);savp=m._w_alloc(131072);L.romN=rom.length;pronto(await leggi())}catch(e){$("stato").textContent="Questo browser non riesce ad aprire il gioco. Usa Chrome, Edge o Firefox aggiornati. ("+e.message+")"}}
+$("gioca").onclick=()=>{nuovoAc();if(ac)SR=ac.sampleRate;sveglia();if(m._w_open(romp,L.romN,savp,131072,SR)){$("stato").textContent="Il gioco non parte.";return}ew=m._w_ewram();ultimoSav=somma(savAttuale());$("inizio").hidden=true;parti=true;prima=performance.now();misura();try{navigator.storage.persist()}catch(e){}};
+$("file").onchange=$("file0").onchange=e=>{caricaFile(e.target.files[0]);e.target.value="";e.target.blur()};
+$("scarica").onclick=e=>{e.target.blur();if(!parti)return;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([savAttuale()]));a.download="New Pokemon Smeraldo.sav";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+$("muto").onclick=e=>{if(muto||attivo())muto=!muto;if(muto){if(sil)sil.pause()}else sveglia();scritta();e.target.blur()};
+$("pieno").onclick=e=>{e.target.blur();document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
+$("aiuto").onclick=e=>{e.target.blur();$("guida").hidden=false;$("chiudi").focus()};$("chiudi").onclick=()=>{$("guida").hidden=true};
+$("sblocca").onclick=e=>{e.target.blur();if(!parti)return;nuovaTela();if(L.modo&&g8(Z+0x23b6)){if(!confirm("Annullo la lotta con gli amici ed esco dalla lobby. Continuo?"))return;diag={quando:conta,conta,ora:scatta(),prima:foto.slice(-2).map(f=>f.b)};$("diagnosi").hidden=false;lascia();avviso("Lotta annullata. Per rientrare usa di nuovo il codice della lobby.",6000);return}if(!confirm("Riporto il gioco indietro di qualche secondo. Usalo solo se è bloccato. Continuo?"))return;const q=conta;diag={quando:q,conta,ora:scatta(),prima:foto.slice(-2).map(f=>f.b)};$("diagnosi").hidden=false;avviso(indietro(q)?"Fatto: sei tornato indietro di qualche secondo.":"Non c'è ancora nessun momento a cui tornare.",5000)};
+$("diagnosi").onclick=e=>{e.target.blur();if(!diag)return;const t=new TextEncoder().encode(JSON.stringify({v:7,quando:diag.quando,conta:diag.conta,dim:dimF,n:diag.prima.length,vel:velOra,lobby:!!L.modo,ua:navigator.userAgent})+"\n");scarica(new Blob([t,diag.ora,...diag.prima]),"diagnosi-smeraldo.bin")};
+function scarica(b,n){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+$("copia").onclick=e=>{e.target.blur();navigator.clipboard?navigator.clipboard.writeText(L.codice).then(()=>avviso("Codice copiato"),()=>{}):0};
+misura();prepara();animazione();
+</script></body></html>

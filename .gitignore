@@ -1,0 +1,29 @@
+# niente ROM, salvataggi, sprite o file generati
+*.gba
+*.sav
+*.st
+*.ips
+*.zip
+*.png
+*.gif
+*.mp4
+*.so
+*.elf
+*.bin
+*.pk
+!k/songs.pk
+*.sym
+/rom/
+/sprite/
+/sym/
+/tmp*/
+S.txt
+k/net_sym.h
+k/tr.s
+web/New Pokemon Smeraldo Online.html
+web/mgba.js
+web/src/
+web/o/
+web/pj/
+node_modules/
+__pycache__/
