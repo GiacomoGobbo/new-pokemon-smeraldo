@@ -5,6 +5,7 @@
 *.ips
 *.zip
 *.png
+!docs/*.png
 *.gif
 *.mp4
 *.so
