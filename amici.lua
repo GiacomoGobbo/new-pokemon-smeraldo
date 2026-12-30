@@ -16,7 +16,7 @@ INDIRIZZO = ""          -- per esempio "100.64.0.7" (solo per chi entra)
 PORTA     = 5387        -- uguale per tutti
 -- ============================================================
 
-local Z, MAGIA, VER = 0x203D000, 0x324B4E4C, 7
+local Z, MAGIA, VER = 0x203D000, 0x324B4E4C, 8
 local ANELLO, FUORI, DENTRO = 4096, Z + 0x10, Z + 0x1010
 local modo            -- nil, "ospita", "entra"
 local server, host

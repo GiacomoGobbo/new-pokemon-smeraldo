@@ -319,6 +319,12 @@ void n_nome(void){nome(Z->talk);RES=Z->p[Z->talk&3].lead==ME?1:0;}
 void n_nomer(void){nome(Z->rq_from);RES=Z->rq_op;}
 static int vivi(void){int i,n=0;for(i=0;i<V8(gPlayerPartyCount);i++){u8*q=(u8*)(gPlayerParty+100*i);if(GetMonData(q,65,0)&&GetMonData(q,65,0)!=412)n++;}return n;}
 void n_vivi(void){RES=vivi();}
+/* Regigigas: 1 = i tre Regi sono in squadra (le uova non contano), 0 = no, 2 = no, ma uno sconfitto e mai catturato e' tornato */
+void n_regi(void){int i,k,m=0,t=0;
+ for(i=0;i<V8(gPlayerPartyCount);i++){k=GetMonData((u8*)(gPlayerParty+100*i),65,0)-401;if(k>=0&&k<3)m|=1<<k;}
+ if(m!=7)for(k=0;k<3;k++){u32 f=0x1bb+k;volatile u8*q=(volatile u8*)(V32(0x3005d8c)+0x1270+(f>>3));
+  if(!GetSetPokedexFlag(SpeciesToNationalPokedexNum(401+k),1)&&(*q>>(f&7)&1)){*q&=~(1<<(f&7));t=1;}}
+ RES=m==7?1:t?2:0;}
 void n_chiedi(void){                              /* SV4 = proposta */
  u8 b[2];RES=0;
  if(SV4==3){int i;b[1]=3;for(i=0;i<4;i++)if(peerok(i)&&Z->p[i].lead!=ME){b[0]=i;put(REQ,b,2);}RES=7;return;}   /* caccia: invito a tutti, chi accetta si accoda */
