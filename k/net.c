@@ -372,7 +372,8 @@ void n_via(void){
   while(j<4)V8(gSelectedOrderFromParty+j++)=0;
   ReducePlayerPartyToSelectedMons();}
  if(Z->op==2||Z->op==3){
-  f|=256;V16(gTrainerBattleOpponent_A)=Z->ta;V16(gTrainerBattleOpponent_B)=Z->tb;ZeroEnemyPartyMons();
+  f|=256|1<<23;                                  /* 1<<23: due avversari del computer, ognuno con la sua meta' di squadra; senza, si cercano sostituti nella meta' sbagliata */
+  V16(gTrainerBattleOpponent_A)=Z->ta;V16(gTrainerBattleOpponent_B)=Z->tb;ZeroEnemyPartyMons();
   if(Z->op==3){f&=~8;for(i=0;i<2;i++)cp((void*)(gEnemyParty+300*i),PREDA,100);}
   else{u32 r=Z->pid;int nf=sizeof(FORTI)/2,a=(r>>4)%nf;for(i=0;i<6;i++){a=(a+1+(r>>(i*4)&3)+4*(i&1))%nf;r=r*1103515245u+12345;CreateMon((void*)(gEnemyParty+100*i),FORTI[a],Z->lv,20,1,r,0,0);}}}
  V32(gBattleTypeFlags)=f;V8(gReceivedRemoteLinkPlayers)=1;V8(gWirelessCommType)=0;V8(gLinkType)=0x11;V8(gLinkType+1)=0x22;

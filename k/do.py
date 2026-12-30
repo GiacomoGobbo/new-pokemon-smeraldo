@@ -1,5 +1,5 @@
 import os
-src=open(__import__('os').environ.get('SMERALDO','.')+'/k/tn3.py').read().split("if TT in(")[0]
+src=open('/tmp/claude-0/s/068323857659/scratchpad/k/tn3.py').read().split("if TT in(")[0]
 os.environ.setdefault('TT','doppio');SEME=int(os.environ.get('SEME','0'));random_=__import__('random')
 N=int(os.environ.get('N','2'));JJ=range(N)
 src=src.replace('for j in JJ:r.warp(j,0,9,10+2*j,12)','for j in JJ:r.warp(j,0,9,10+2*j if j<2 else 7+2*j,12 if j<2 else 14)').replace("r=Rete(2)","r=Rete(N,rom=os.environ.get('ROM','k/uni.gba'),rit=int(os.environ.get('RIT','6')))").replace("r.passo(n=300);r.collega()","squadre();r.passo(n=300);r.collega()")
@@ -52,6 +52,14 @@ if __name__=='__main__':
                     if os.environ.get('DBG') and len(DB)<400:
                         if k%14==0:DB.append((k,'q',q,'fs',fs,'sl',sl,'ks',ks[j]))
                         if k%42==10 and len(DBI)<60:DBI.append(r.e[j].L.shot() if hasattr(r.e[j].L,'shot') else None)
+        if os.environ.get('VINCI') and k%10==0:
+            for j in JJ:
+                L=r.e[j].L
+                if inbat(r.e[j]):
+                    for b in(1,3):
+                        if L.r16(0x2024084+0x58*b+0x28)>1:L.w16(0x2024084+0x58*b+0x28,1)
+            L=r.e[JJ[0]].L;z_=(L.r8(0x2024210),[L.r16(0x2024084+0x58*b) for b in(1,3)],[L.r16(0x2024744+100*i+0x56) for i in range(6)])
+            if z_!=globals().get('_z'):_z=z_;print('  ',k,z_)
         r.passo(ks if k%14<3 else None);k+=1
         if MUL and k%6==0:
             ms=JJ[0];b=r.e[ms].L.r32(0x202449c)

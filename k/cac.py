@@ -54,7 +54,21 @@ while fatte<GI and time.time()-T0<TM:
             if MO=='cade' and q==1500:
                 for j in JJ:r.e[j].L.w8(Z_+4,0)
                 r.on=False
+            if MO=='uno':                    # si stende un solo selvatico (BER), l'altro resta sano per un po'
+                for j in JJ:
+                    L=r.e[j].L
+                    if inbat(r.e[j]) and L.r32(0x2022fec)&2:
+                        for b in(0,2):L.w16(BM+0x58*b+12,33 if q<4500 else 57);L.w8(BM+0x58*b+0x24,20)
+                        if os.environ.get('BER')=='3' and q<4500:      # Splash, e il secondo cade per il veleno a fine turno
+                            for b in range(4):L.w16(BM+0x58*b+12,150)
+                            if L.r16(BM+0x58*3+0x28):L.w32(BM+0x58*3+0x4c,8)
+                        for b in(1,3):
+                            z=b==int(os.environ.get('BER','1')) or q>4500
+                            if q%10==0 and L.r16(BM+0x58*b+0x28):L.w16(BM+0x58*b+0x28,1 if z else L.r16(BM+0x58*b+0x2c))
             r.passo(ks);q+=1
+            if MO=='uno' and r.e[0].L.r32(0x2022fec)&2:
+                s_=r.e[0].L;bs=s_.r8(0x2024210);z_=(bs,[s_.r16(BM+0x58*b) for b in(1,3)],[s_.r16(0x2024744+100*i+0x56) for i in range(6)])
+                if z_!=globals().get('_z'):_z=z_;print('   ',q,'assenti',bs,'specie',z_[1],'ps nemici',z_[2],'tipo',hex(s_.r32(0x2022fec)));r.foto('u%d'%q)
             if q%400==0 and og<14:r.foto(str(q));og+=1
             if all(cb(j)==OW and not r.e[j].L.r8(CTL) for j in JJ):
                 fin+=1
@@ -63,7 +77,7 @@ while fatte<GI and time.time()-T0<TM:
         r.foto('tornati');print('squadre',[e.L.r8(0x20244e9) for e in r.e],end=' ');print('  finita in',q,'esiti',[r.e[j].L.r8(OUT) for j in JJ],'pos',[r.pos(j) for j in JJ],'capogruppo',[lead(j) for j in JJ],'%.0fs'%(time.time()-T0))
 print('ultimi passi',fila[-6:]);r.foto('fine')
 for d in (L_,L_,R_,R_)*(not os.environ.get('GIRO')):r.passo({0:d},18)
-r.passo(n=20);print('in fila',[r.pos(j) for j in JJ],'incontri',fatte);r.foto('fila');r.salva('cac_%d.png'%N,4 if N==2 else 2)
+r.passo(n=20);print('in fila',[r.pos(j) for j in JJ],'incontri',fatte);r.foto('fila');r.salva('cac_%d%s.png'%(N,os.environ.get('NO','')),4 if N==2 else 2)
 
 def giro(t):
     for d in (L_,L_,R_,R_,L_,R_):
