@@ -41,7 +41,7 @@ table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:5px 0;border
 <div id="tocco" aria-hidden="true"></div>
 <footer><label class="b">Carica salvataggio<input id="file" type="file" accept=".sav,.srm"></label><button id="scarica" type="button">Scarica salvataggio</button><button id="muto" type="button">Audio: sì</button><button id="pieno" type="button" class="pc">Schermo intero</button><button id="aiuto" type="button">Comandi</button><button id="sblocca" type="button">Sblocca</button><button id="diagnosi" type="button" hidden>Scarica diagnosi</button><span id="sal" role="status"></span></footer>
 <div id="avviso" role="status"></div>
-<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 13 (caccia nell’erba con capogruppo)</p></div></div>
+<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 14 (caccia nell’erba con capogruppo)</p></div></div>
 <div class="velo" id="guida" hidden><div class="carta"><h2>Comandi</h2><table><tr><td>Muoversi</td><td>Frecce</td></tr><tr><td>A (conferma, parla)</td><td>X</td></tr><tr><td>B (annulla, corri)</td><td>Z</td></tr><tr><td>Start (menu)</td><td>Invio</td></tr><tr><td>Select</td><td>Backspace</td></tr><tr><td>L / R</td><td>A / S</td></tr><tr><td>Gioco veloce (non in lobby)</td><td>Spazio premuto</td></tr></table><p>Funziona anche un controller collegato al computer.</p><p>Il gioco si conserva in questo browser quando salvi dal menu con SALVA. Ogni tanto scarica anche una copia: se cancelli i dati del browser, quella resta.</p><p style="font-size:13px">Emulatore: mGBA 0.10.2 di Vicki Pfau e altri, licenza MPL 2.0, codice su github.com/mgba-emu/mgba. Collegamento: PeerJS, licenza MIT.</p><div class="fila"><button id="chiudi" type="button">Chiudi</button></div></div></div>
 <script>/*MGBA*/</script>
 <script>/*PEER*/</script>
@@ -137,7 +137,7 @@ function indietro(quando){if(conta-ultBlocco>3600)prove=0;ultBlocco=conta;const 
 function animazione(){requestAnimationFrame(animazione);giro(performance.now())}
 try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16)"])));w.onmessage=()=>{const t=performance.now();if(t-prima>40)giro(t)}}catch(e){setInterval(()=>{const t=performance.now();if(t-prima>40)giro(t)},16)}
 /* ---------- rete: memoria del gioco */
-const Z=0x3d000,LB=0x3f700,MAGIA=0x324b4e4c,AN=4096,VER=9;
+const Z=0x3d000,LB=0x3f700,MAGIA=0x324b4e4c,AN=4096,VER=10;
 const g8=a=>m.HEAPU8[ew+a],s8=(a,v)=>{m.HEAPU8[ew+a]=v},g16=a=>g8(a)|g8(a+1)<<8,s16=(a,v)=>{s8(a,v&255);s8(a+1,v>>8&255)};
 const pronta=()=>(g16(Z)|g16(Z+2)<<16)===MAGIA;
 const pacco=(da,tipo,d=[])=>Uint8Array.from([d.length+4&255,d.length+4>>8,da,tipo,...d]);
