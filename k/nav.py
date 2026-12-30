@@ -100,6 +100,55 @@ def nave():
         premi(0,A,50)
         if r.pos(0)[:2]!=q0:break
     r.foto('ritorno');r.passo(n=500);stato('ripartiti da Kanto')
+sys.path.insert(0,S_+'/net');import sy;RIS=sy.RAM['gSpecialVar_Result']
+def parla():            # si gira verso il marinaio e gli parla
+    for d in(U_,R_,D_,L_):
+        premi(0,d,16);premi(0,A,40)
+        if r.e[0].L.r8(CTL):return True
+def viaggia(no):        # risponde NO alla prima domanda (se serve) e poi SI
+    L=r.e[0].L;q0=r.pos(0)[:2]
+    if no:
+        L.w16(RIS,7)
+        for _ in range(30):
+            premi(0,2,40)
+            if L.r16(RIS)==0:break
+    for _ in range(26):
+        premi(0,A,50)
+        if r.pos(0)[:2]!=q0:break
+    r.passo(n=500)
+def settipelago():
+    pianta(37,5,25,30,400);assert parla();viaggia(1);stato('primo porto')
+    visti=[]
+    for _ in range(9):
+        p=r.pos(0)
+        if p[:2] in visti:break
+        visti.append(p[:2])
+        if not parla():print('??? nessun marinaio in',p);r.foto('nessuno');return
+        viaggia(0);stato('porto dopo')
+    print('porti visti',len(visti));parla();viaggia(1);stato('di nuovo ad Aranciopoli')
+def vola(reg,sec,t):    # menu, POKéMON, VOLO, SELECT per la regione, cursore sulla citta', A
+    L=r.e[0].L;premi(0,8,40)
+    for _ in range(9):
+        if L.r8(0x2037610+L.r8(0x203760e))==1:break
+        premi(0,D_,8)
+    premi(0,A,120);premi(0,A,30);premi(0,D_,10)
+    if t=='primo':r.foto('menu')
+    premi(0,A,200)
+    for _ in range(5):
+        if L.r8(0x203f7f0)==reg:break
+        premi(0,4,60)
+    M=L.r32(0x203a144);X,Y=L.r8(0x859dee8+8*sec)+1,L.r8(0x859dee8+8*sec+1)+2
+    for _ in range(60):
+        x,y=L.r16(M+0x54),L.r16(M+0x56)
+        if(x,y)==(X,Y):break
+        premi(0,R_ if x<X else L_ if x>X else D_ if y<Y else U_,12)
+    r.foto('mappa '+t);print('regione',L.r8(0x203f7f0),'cursore',(x,y),'voluto',(X,Y));premi(0,A,100);r.foto('decollo');r.passo(n=160);r.foto('in volo');r.passo(n=800);stato('volo '+t)
+def volo():
+    SC(0,b'\x7b\x00\x00\x13\x00\x02');SC(0,b'\x29\x6c\x08\x29\x77\x08\x29\x70\x08'+b''.join(b'\x29'+H(0x2890+i) for i in(0,5,13))+b'\x02')
+    pianta(0,9,10,12);va(L_,3)
+    vola(0,8,'primo');va(D_,2);stato('cammina')
+    vola(1,int(os.environ['SK']),'a Kanto');va(D_,2);stato('cammina a Kanto')
+    vola(2,int(os.environ['SI']),'al Settipelago');vola(0,1,'ritorno a Hoenn')
 def lascia():
     pianta(0,9,5,10);va(U_,1);r.passo({0:U_},40);r.passo(n=260);stato('in casa');premi(1,2,80)
     for _ in range(6):premi(1,A,60)

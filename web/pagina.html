@@ -41,7 +41,7 @@ table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:5px 0;border
 <div id="tocco" aria-hidden="true"></div>
 <footer><label class="b">Carica salvataggio<input id="file" type="file" accept=".sav,.srm"></label><button id="scarica" type="button">Scarica salvataggio</button><button id="muto" type="button">Audio: sì</button><button id="pieno" type="button" class="pc">Schermo intero</button><button id="aiuto" type="button">Comandi</button><button id="sblocca" type="button">Sblocca</button><button id="diagnosi" type="button" hidden>Scarica diagnosi</button><span id="sal" role="status"></span></footer>
 <div id="avviso" role="status"></div>
-<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 9 (caccia nell’erba con capogruppo)</p></div></div>
+<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 10 (caccia nell’erba con capogruppo)</p></div></div>
 <div class="velo" id="guida" hidden><div class="carta"><h2>Comandi</h2><table><tr><td>Muoversi</td><td>Frecce</td></tr><tr><td>A (conferma, parla)</td><td>X</td></tr><tr><td>B (annulla, corri)</td><td>Z</td></tr><tr><td>Start (menu)</td><td>Invio</td></tr><tr><td>Select</td><td>Backspace</td></tr><tr><td>L / R</td><td>A / S</td></tr><tr><td>Gioco veloce (non in lobby)</td><td>Spazio premuto</td></tr></table><p>Funziona anche un controller collegato al computer.</p><p>Il gioco si conserva in questo browser quando salvi dal menu con SALVA. Ogni tanto scarica anche una copia: se cancelli i dati del browser, quella resta.</p><p style="font-size:13px">Emulatore: mGBA 0.10.2 di Vicki Pfau e altri, licenza MPL 2.0, codice su github.com/mgba-emu/mgba. Collegamento: PeerJS, licenza MIT.</p><div class="fila"><button id="chiudi" type="button">Chiudi</button></div></div></div>
 <script>/*MGBA*/</script>
 <script>/*PEER*/</script>
@@ -160,20 +160,77 @@ function rete(){
  }else{if(g8(LB+2)===2)s8(LB+2,0);if(g8(Z+4))s8(Z+4,0)}}
 const alGioco=b=>{L.coda.push(b);if(L.coda.length>4000)L.coda=[]};
 /* ---------- punto d'incontro (PeerJS) e collegamento diretto cifrato (WebRTC) */
-const PRE="npsmeraldo3-",OPZ=()=>Object.assign({debug:0},window.NPS_PEER||{});
+const PRE="npsmeraldo3-",OPZ=()=>Object.assign({debug:0,config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}],sdpSemantics:"unified-plan"}},window.NPS_PEER||{});
 const caso=n=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZ",r=crypto.getRandomValues(new Uint32Array(n));return Array.from(r,x=>a[x%a.length]).join("")};
 const chiudiC=c=>{if(!c||c.finito)return;c.finito=true;try{c.con.close()}catch(e){}};
-function lascia(){L.gen++;vociFine();clearTimeout(L.tm);for(const c of L.ospiti.values())chiudiC(c);for(const c of L.attesa)chiudiC(c);chiudiC(L.host);const p=L.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},200);Object.assign(L,{modo:null,dentro:false,host:null,peer:null,coda:[],id:0,vel:1,ospiti:new Map(),attesa:new Set()});mostra()}
+function lascia(){L.gen++;vociFine();clearTimeout(L.tm);for(const c of L.ospiti.values())chiudiC(c);for(const c of L.attesa)chiudiC(c);chiudiC(L.host);if(L.ponte)L.ponte.chiudi();const p=L.peer;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},200);Object.assign(L,{modo:null,dentro:false,host:null,peer:null,ponte:null,coda:[],id:0,vel:1,ospiti:new Map(),attesa:new Set()});mostra()}
 function fallito(err,testo){const era=L.modo;lascia();if(era)esito(3,err);if(testo)avviso(testo,5000)}
 /* se cade solo il servizio d'incontro, chi e' gia' collegato continua a giocare: si riprova piano */
 function riaggancia(p,g){setTimeout(()=>{if(g===L.gen&&!p.destroyed&&p.disconnected){try{p.reconnect()}catch(e){}riaggancia(p,g)}},5000)}
+/* ---------- ponte di riserva: se due reti non riescono a parlarsi direttamente, i pacchetti passano cifrati
+   da un servizio pubblico di messaggi (MQTT su WebSocket). Chiave e indirizzo nascono dal codice della lobby. */
+const PONTI=()=>window.NPS_PONTI||[["wss://public.cloud.shiftr.io/mqtt","public","public"],["wss://broker.emqx.io:8084/mqtt"],["wss://broker.hivemq.com:8884/mqtt"]];
+const rol=(x,n)=>x<<n|x>>>32-n;
+const K256=(()=>{const k=[],h=[];for(let n=2;k.length<64;n++){let p=1;for(let i=2;i*i<=n;i++)if(n%i===0){p=0;break}if(p){if(h.length<8)h.push(Math.sqrt(n)%1*4294967296|0);k.push(Math.cbrt(n)%1*4294967296|0)}}return{k,h}})();
+function sha(b){const n=b.length,z=new Uint8Array((n+72>>6)<<6);z.set(b);z[n]=128;const d=new DataView(z.buffer);d.setUint32(z.length-4,n*8);const h=K256.h.slice(),w=new Int32Array(64);
+ for(let p=0;p<z.length;p+=64){for(let i=0;i<16;i++)w[i]=d.getInt32(p+4*i);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=w[i-16]+(rol(a,25)^rol(a,14)^a>>>3)+w[i-7]+(rol(c,15)^rol(c,13)^c>>>10)}
+  let[a,b2,c,e,f,g,q,r]=h;for(let i=0;i<64;i++){const t=r+(rol(f,26)^rol(f,21)^rol(f,7))+(f&g^~f&q)+K256.k[i]+w[i]|0,u=(rol(a,30)^rol(a,19)^rol(a,10))+(a&b2^a&c^b2&c)|0;r=q;q=g;g=f;f=e+t|0;e=c;c=b2;b2=a;a=t+u|0}
+  [a,b2,c,e,f,g,q,r].forEach((v,i)=>h[i]=h[i]+v|0)}
+ const o=new Uint8Array(32),v=new DataView(o.buffer);h.forEach((x,i)=>v.setInt32(4*i,x));return o}
+const cuci=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+/* ChaCha20: cifra e decifra (i dati sono piccoli) */
+function chacha(k,nz,b){const s=new Int32Array(16),kd=new DataView(k.buffer,k.byteOffset),nd=new DataView(nz.buffer,nz.byteOffset);s.set([0x61707865,0x3320646e,0x79622d32,0x6b206574]);for(let i=0;i<8;i++)s[4+i]=kd.getInt32(4*i,true);for(let i=0;i<3;i++)s[13+i]=nd.getInt32(4*i,true);
+ const o=new Uint8Array(b.length),x=new Int32Array(16),B=new Uint8Array(64),bd=new DataView(B.buffer),q=(a,b,c,d)=>{x[a]+=x[b];x[d]=rol(x[d]^x[a],16);x[c]+=x[d];x[b]=rol(x[b]^x[c],12);x[a]+=x[b];x[d]=rol(x[d]^x[a],8);x[c]+=x[d];x[b]=rol(x[b]^x[c],7)};
+ for(let p=0;p<b.length;p+=64){x.set(s);for(let i=0;i<10;i++){q(0,4,8,12);q(1,5,9,13);q(2,6,10,14);q(3,7,11,15);q(0,5,10,15);q(1,6,11,12);q(2,7,8,13);q(3,4,9,14)}for(let i=0;i<16;i++)bd.setInt32(4*i,x[i]+s[i]|0,true);s[12]++;for(let i=0;i<64&&p+i<b.length;i++)o[p+i]=b[p+i]^B[i]}return o}
+const firma=(k,b)=>{const i=new Uint8Array(64).fill(0x36),o=new Uint8Array(64).fill(0x5c);for(let j=0;j<32;j++){i[j]^=k[j];o[j]^=k[j]}return sha(cuci(o,sha(cuci(i,b)))).slice(0,12)};
+function chiavi(cod){const t=s=>new TextEncoder().encode(s);let k=t("npsmeraldo3-"+cod);for(let i=0;i<4000;i++)k=sha(k);return{c:sha(cuci(k,t("cifra"))),f:sha(cuci(k,t("firma"))),t:"nps3/"+esa(sha(cuci(k,t("posto"))).slice(0,12))}}
+const esa=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+/* busta: 8 byte di chi entra, 12 casuali, 12 di firma, poi il contenuto cifrato [tipo, dati...] */
+function imbusta(k,id,ver,b){const n=crypto.getRandomValues(new Uint8Array(12)),c=chacha(k.c,n,b);return cuci(id,n,firma(k.f,cuci([ver],id,n,c)),c)}
+function sbusta(k,ver,b){if(b.length<33)return null;const id=b.slice(0,8),n=b.slice(8,20),f=b.slice(20,32),c=b.slice(32),g=firma(k.f,cuci([ver],id,n,c));for(let i=0;i<12;i++)if(f[i]!==g[i])return null;return{id,b:chacha(k.c,n,c)}}
+/* collegamento a un servizio: si riaggancia da solo finche' non si chiama chiudi() */
+function filo([url,ut,pw],tema,msg,suVia){const F={su:false,morto:false,prove:0};let w,bat,buf=new Uint8Array(0);
+ const s=x=>{const t=new TextEncoder().encode(x);return cuci([t.length>>8,t.length&255],t)},p=(t,...a)=>{const c=cuci(...a),l=[];let n=c.length;do{l.push(n%128|(n>127?128:0));n=n>>7}while(n);try{if(w&&w.readyState===1)w.send(cuci([t],l,c))}catch(e){}};
+ const giu=v=>{if(v!==w)return;w=null;clearInterval(bat);const era=F.su;F.su=false;try{v.close()}catch(e){}if(era&&suVia)suVia(F);if(!F.morto)F.tm=setTimeout(apri,Math.min(20000,1500*2**F.prove++))};
+ function apri(){if(F.morto)return;let v;try{v=w=new WebSocket(url,"mqtt")}catch(e){return}v.binaryType="arraybuffer";buf=new Uint8Array(0);const lim=setTimeout(()=>{if(!F.su)giu(v)},10000);let vivo=true;
+  v.onopen=()=>p(16,s("MQTT"),[4,ut?0xc2:2,0,60],s("nps"+esa(crypto.getRandomValues(new Uint8Array(8)))),ut?s(ut):[],ut?s(pw):[]);
+  v.onclose=v.onerror=()=>{clearTimeout(lim);giu(v)};
+  F.prova=()=>{if(!F.su||v!==w)return;if(!vivo){giu(v);return}vivo=false;p(0xc0)};
+  v.onmessage=e=>{if(v!==w)return;vivo=true;buf=cuci(buf,new Uint8Array(e.data));for(;;){let n=0,i=1,m=1,c;do{if(i>=buf.length)return;c=buf[i++];n+=(c&127)*m;m*=128}while(c&128);if(buf.length<i+n)return;const t=buf[0]>>4,d=buf.slice(i,i+n);buf=buf.slice(i+n);
+   if(t===2){if(d[1]){giu(v);return}p(0x82,[0,1],s(tema),[0])}
+   else if(t===9){clearTimeout(lim);if(d[2]===128){giu(v);return}F.su=true;F.prove=0;bat=setInterval(F.prova,15000);if(F.pronto)F.pronto(F)}
+   else if(t===3){const l=d[0]<<8|d[1];msg(d.slice(2+l),F)}}}}
+ F.manda=(tm,b)=>p(0x30,s(tm),b);F.chiudi=()=>{F.morto=true;clearTimeout(F.tm);const v=w;if(v)setTimeout(()=>{w=v;p(0xe0);giu(v)},150)};apri();return F}
+/* un collegamento attraverso il ponte ha la stessa forma di quello diretto (open, send, close, on) */
+function conPonte(sp,peer){const H={},C={open:false,peer:peer||"",ponte:true,tx:0,rx:0,fuori:[],visto:performance.now(),on:(e,f)=>{(H[e]=H[e]||[]).push(f)}},fai=(e,x)=>{for(const f of H[e]||[])f(x)};
+ const spara=()=>{C.tt=0;if(!C.open||!C.fuori.length)return;const b=cuci(...C.fuori);C.fuori=[];sp(cuci([0,C.tx>>8&255,C.tx++&255],b))};
+ C.apri=()=>{if(C.open||C.finita)return;C.open=true;C.visto=performance.now();C.bat=setInterval(()=>{if(performance.now()-C.visto>25000)C.muori();else sp(Uint8Array.of(3))},5000);fai("open")};
+ C.send=b=>{C.fuori.push(b);if(!C.tt)C.tt=setTimeout(spara,45)};
+ C.muori=()=>{if(C.finita)return;C.finita=true;C.open=false;clearInterval(C.bat);fai("close")};
+ C.close=()=>{if(C.finita)return;if(C.open)spara();sp(Uint8Array.of(2));C.muori()};
+ C.arriva=b=>{if(C.finita)return;C.visto=performance.now();if(b[0]===2)C.muori();else if(b[0]===0){const n=b[1]<<8|b[2];if(n!==(C.rx&65535)){C.close();return}C.rx++;fai("data",b.slice(3))}};return C}
+/* chi ospita resta in ascolto su tutti i ponti */
+function ponteOspita(cod,g){const k=chiavi(cod),noti=new Map(),P={fili:[]};
+ const msg=(q,F)=>{if(g!==L.gen)return;const r=sbusta(k,1,q);if(!r)return;const n=esa(r.id),t=r.b[0];let x=noti.get(n);
+  if(t===1){if(!x){if(noti.size>40)noti.clear();const sp=b=>F.manda(k.t+"/"+n,imbusta(k,r.id,2,b)),c=conPonte(sp,new TextDecoder().decode(r.b.slice(1,81)));x={F,c,sp};noti.set(n,x);accogli(c,g);c.apri()}if(x.F===F&&!x.c.finita)x.sp(Uint8Array.of(4))}
+  else if(x&&x.F===F)x.c.arriva(r.b)};
+ P.fili=PONTI().map(u=>filo(u,k.t+"/h",msg,F=>{for(const x of noti.values())if(x.F===F)x.c.muori()}));
+ P.su=()=>P.fili.some(f=>f.su);P.prova=()=>P.fili.forEach(f=>f.prova&&f.prova());P.chiudi=()=>P.fili.forEach(f=>f.chiudi());return P}
+/* chi entra bussa su tutti: vale il primo che risponde */
+function ponteEntra(cod,g,mio){const k=chiavi(cod),id=crypto.getRandomValues(new Uint8Array(8)),n=esa(id),P={fili:[],scelto:null};
+ const c=P.con=conPonte(b=>P.scelto&&P.scelto.manda(k.t+"/h",imbusta(k,id,1,b)),PRE+cod),bussa=()=>{if(!P.scelto)for(const f of P.fili)if(f.su)f.manda(k.t+"/h",imbusta(k,id,1,cuci([1],new TextEncoder().encode(mio||""))))};
+ const msg=(q,F)=>{if(g!==L.gen)return;const r=sbusta(k,2,q);if(!r)return;if(r.b[0]===4){if(!P.scelto){P.scelto=F;for(const f of P.fili)if(f!==F)f.chiudi();c.apri()}}else if(F===P.scelto)c.arriva(r.b)};
+ P.fili=PONTI().map(u=>{const f=filo(u,k.t+"/"+n,msg,F=>{if(F===P.scelto)c.muori()});f.pronto=bussa;return f});P.tm=setInterval(bussa,1500);
+ P.prova=()=>P.fili.forEach(f=>f.prova&&f.prova());P.chiudi=()=>{clearInterval(P.tm);P.fili.forEach(f=>f.chiudi())};return P}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&L.ponte)L.ponte.prova()});addEventListener("online",()=>{if(L.ponte)L.ponte.prova()});
 /* chi ospita */
 function crea(codice,prova=0){lascia();const g=L.gen;L.modo="ospita";L.codice=codice||caso(6);L.id=0;
  L.tm=setTimeout(()=>{if(g===L.gen&&!L.dentro)fallito(3)},20000);
- const p=L.peer=new Peer(PRE+L.codice,OPZ());
- p.on("open",()=>{if(g!==L.gen||L.dentro)return;L.dentro=true;clearTimeout(L.tm);esito(2);mostra();avviso("Lobby creata: "+L.codice+". Per parlare accendi il microfono in alto.",6000)});
+ const p=L.peer=new Peer(PRE+L.codice,OPZ());L.ponte=ponteOspita(L.codice,g);
+ const fatta=()=>{if(g!==L.gen||L.dentro)return;L.dentro=true;clearTimeout(L.tm);esito(2);mostra();avviso("Lobby creata: "+L.codice+". Per parlare accendi il microfono in alto.",6000)};
+ p.on("open",fatta);
  p.on("disconnected",()=>{if(g===L.gen&&L.dentro)riaggancia(p,g)});
- p.on("error",e=>{if(g!==L.gen||L.dentro)return;if(e.type==="unavailable-id"&&prova<4)crea(null,prova+1);else fallito(3)});
+ p.on("error",e=>{if(g!==L.gen||L.dentro)return;if(e.type==="unavailable-id"&&prova<4)crea(null,prova+1);else{const t=setInterval(()=>{if(g!==L.gen||L.dentro)clearInterval(t);else if(L.ponte.su()){clearInterval(t);fatta();riaggancia(p,g)}},300)}});
  p.on("connection",con=>accogli(con,g));p.on("call",c=>rispondi(c,g))}
 function accogli(con,g){const c={con};L.attesa.add(c);setTimeout(()=>{if(c.id==null)via()},30000);
  const via=()=>{if(c.fuori)return;c.fuori=true;L.attesa.delete(c);chiudiC(c);if(g===L.gen&&c.id!=null&&L.ospiti.get(c.id)===c){L.ospiti.delete(c.id);const b=pacco(c.id,11);alGioco(b);for(const d of L.ospiti.values())manda(d,b);dillo();avviso("Un amico è uscito dalla lobby")}};
@@ -192,12 +249,18 @@ function p_voce(p,g){p.on("call",c=>rispondi(c,g));p.on("disconnected",()=>{if(g
 function entra(codice){const tent=L.tent;lascia();const g=L.gen;L.modo="entra";L.codice=codice;const p=L.peer=new Peer(OPZ());p_voce(L.peer,L.gen);
  const ko=e=>{if(g!==L.gen)return;if(tent>0&&tent<4||L.dentro){const t=L.dentro?1:tent+1;if(L.dentro)avviso("Collegamento interrotto: provo a rientrare...",6000);lascia();const h=L.gen;setTimeout(()=>{if(h===L.gen){L.tent=t;entra(codice)}},3000)}
   else fallito(e,tent?"Collegamento perso. Rientra dalla voce ONLINE.":"")};
- L.tm=setTimeout(()=>{if(!L.dentro)ko(3)},25000);
- p.on("error",e=>{if(g===L.gen&&!L.dentro)ko(e.type==="peer-unavailable"?1:3)});
- p.on("open",()=>{if(g!==L.gen||L.host)return;const con=p.connect(PRE+codice,{reliable:true,serialization:"raw"}),c=L.host={con};
-  con.on("open",()=>manda(c,pacco(255,102,[VER])));con.on("close",()=>ko(3));con.on("error",()=>ko(3));con.on("iceStateChanged",t=>{if(t==="failed")ko(3)});
-  con.on("data",q=>{if(g!==L.gen)return;for(const b of taglia(new Uint8Array(q))){if(b[3]===100){L.id=b[4];L.dentro=true;L.tent=0;clearTimeout(L.tm);esito(2);mostra();avviso("Sei nella lobby "+codice+"! Per parlare accendi il microfono in alto.",5000)}
-   else if(b[3]===101){fallito(b[4]===2?2:3,b[4]===1?"Avete due versioni diverse del gioco: usate lo stesso file.":"");return}else if(b[3]===103){L.quanti=b[4];mostra()}else if(b[3]===104){leggiElenco(b)}else if(b[3]===105){velRicevi(b[4])}else if(L.dentro)alGioco(b)}})})}
+ let perche=3,ultimo;L.tm=setTimeout(()=>{if(!L.dentro)ko(perche)},25000);
+ /* il ponte parte se il collegamento diretto tarda o non riesce; vale il primo dei due che si apre */
+ const ponte=e=>{if(g!==L.gen||L.dentro||L.host&&L.host.con.open)return;if(e){perche=e;clearTimeout(ultimo);ultimo=setTimeout(()=>{if(g===L.gen&&!L.dentro&&!(L.host&&L.host.con.open))ko(perche)},e===1?9000:14000)}if(!L.ponte){L.ponte=ponteEntra(codice,g,p.id);attacca(L.ponte.con)}};
+ setTimeout(()=>ponte(0),6000);
+ const attacca=con=>{const c={con},mio=()=>L.host===c;if(!con.ponte)L.host=c;
+  con.on("open",()=>{if(g!==L.gen||L.dentro||L.host&&L.host!==c&&L.host.con.open){chiudiC(c);return}const era=L.host;L.host=c;if(era&&era!==c)chiudiC(era);if(!con.ponte&&L.ponte){L.ponte.chiudi();L.ponte=null}manda(c,pacco(255,102,[VER]))});
+  const giu=()=>{if(g!==L.gen)return;if(con.ponte?mio():mio()&&L.dentro)ko(3);else if(!con.ponte&&!L.dentro)ponte(3)};con.on("close",giu);con.on("error",giu);con.on("iceStateChanged",t=>{if(t==="failed")giu()});
+  con.on("data",q=>{if(g!==L.gen||!mio())return;for(const b of taglia(new Uint8Array(q)))riceve(b)})};
+ p.on("error",e=>{if(g===L.gen&&!L.dentro)ponte(e.type==="peer-unavailable"?1:3)});
+ function riceve(b){if(g!==L.gen)return;if(b[3]===100){L.id=b[4];L.dentro=true;L.tent=0;clearTimeout(L.tm);esito(2);mostra();avviso("Sei nella lobby "+codice+"!"+(L.host.con.ponte?" Le vostre reti non si parlano direttamente: uso il ponte, può essere un po' più lento.":"")+" Per parlare accendi il microfono in alto.",7000)}
+   else if(b[3]===101){fallito(b[4]===2?2:3,b[4]===1?"Avete due versioni diverse del gioco: usate lo stesso file.":"");return}else if(b[3]===103){L.quanti=b[4];mostra()}else if(b[3]===104){leggiElenco(b)}else if(b[3]===105){velRicevi(b[4])}else if(L.dentro)alGioco(b)}
+ p.on("open",()=>{if(g!==L.gen||L.host)return;attacca(p.connect(PRE+codice,{reliable:true,serialization:"raw"}))})}
 addEventListener("pagehide",()=>{if(L.modo)lascia()});
 addEventListener("beforeunload",e=>{if(L.modo&&L.dentro){e.preventDefault();e.returnValue=""}});
 /* ---------- chat vocale: ogni coppia di giocatori si collega direttamente; chi ha il numero piu' basso chiama */
