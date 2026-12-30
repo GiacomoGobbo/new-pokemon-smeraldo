@@ -6,7 +6,7 @@ typedef unsigned char u8;typedef unsigned short u16;typedef unsigned u32;typedef
 #define V32(a) (*(volatile u32*)(a))
 #include "net_sym.h"
 #define RN 0x1000
-enum{HELLO=1,POS,REQ,CANCEL,REP,START,BLK,CLOSE,STBY,FOLLOW,BYE,INV,INVR,BLK3};
+enum{HELLO=1,POS,REQ,CANCEL,REP,START,BLK,CLOSE,STBY,FOLLOW,BYE,INV,INVR,BLK3,HALT};
 struct E{u8 g,m,dir,kind;s16 x,y;u8 av,el;};                     /* kind 0 fermo 1 passo 2 corsa 3 bici 4 salto 5 comparsa */
 struct P{struct E at,q[12];u8 n,on,lead,gen;u16 seen;u8 lp[28];u8 gav,cl,st,mq;}; /* un altro giocatore */
 struct N{
@@ -109,6 +109,8 @@ void h_BtlController_EmitDrawTrainerPic(u8 b){if(Z->nb&&Z->op==3&&(V8(gActiveBat
 void h_GetFrontierTrainerName(u8*d,u16 id){if(Z->nb&&Z->op==3)GetSpeciesName(d,Z->sp);else o_GetFrontierTrainerName(d,id);}
 /* caccia: niente presentazione delle squadre, scritta VS veloce e, dopo la vittoria, niente allenatori che parlano */
 #define CACCIA (Z->nb&&Z->op==3)
+/* il menu dei Pokemon riconosce le squadre solo contro allenatori: nella caccia lo diciamo noi, altrimenti ai cambi l'ordine si rovina */
+int h_IsMultiBattle(void){u32 f=V32(gBattleTypeFlags);return (f&0x41)==0x41&&(f&8||CACCIA)&&(V8(gMain+0x439)&2)!=0;}
 void h_CB2_PreInitMultiBattle(void){if(CACCIA)SetMainCallback2(CB2_InitBattleInternal_a|1);else o_CB2_PreInitMultiBattle();}
 void h_InitLinkBattleVsScreen(u8 t){int i;for(i=0;i<(CACCIA?6:1)&&V8(gTasks+40*t+4);i++)o_InitLinkBattleVsScreen(t);}
 void h_HandleEndTurn_BattleWon(void){o_HandleEndTurn_BattleWon();if(CACCIA)V32(gBattlescriptCurrInstr)=FINE_LOTTA;}
@@ -120,6 +122,7 @@ static void stop_nb(void){Z->nb=0;Z->armed=0;reset_link();V8(gReceivedRemoteLink
 /* l'amico si e' scollegato a meta' lotta: si torna alla mappa */
 static void abort_nb(void){
  u32 c=V32(gMain+4)&~1;
+ {u8 b[4];cp(b,&Z->pid,4);put(HALT,b,4);}         /* chi era in pausa (telefono bloccato) lo scopre quando riprende */
  stop_nb();Z->lost=1;
  if(c!=CB2_Overworld_a){
   V32(gMain+0xc)=0;V8(gMain+0x439)&=~2;if(V32(gPreBattleCallback1))V32(gMain)=V32(gPreBattleCallback1);
@@ -127,6 +130,14 @@ static void abort_nb(void){
   m4aSongNumStop(SE_LOW);ResetTasks();ResetSpriteData();
   if(V32(gBattleStruct)){FreeAllWindowBuffers();FreeBattleResources();FreeBattleSpritesData();FreeMonSpritesGfx();}
   V8(gBattleOutcome)=4;V16(gSpecialVar_Result)=4;SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic_a|1);}}
+/* un compagno ha annullato questa lotta? si guarda in tutta la coda: i dati della lotta davanti potrebbero aspettare per sempre */
+static int annullata(void){
+ int r=Z->ir,k,av;
+ for(k=0;k<400&&(av=(Z->iw-r)&0xffff)>=4;k++){
+  int l=Z->in[r&(RN-1)]|Z->in[(r+1)&(RN-1)]<<8,i;u32 v=0;if(l<4||l>264||av<l)break;
+  if(Z->in[(r+3)&(RN-1)]==HALT&&l==8&&insess(Z->in[(r+2)&(RN-1)]&3)>=0){for(i=0;i<4;i++)v|=(u32)Z->in[(r+4+i)&(RN-1)]<<(8*i);if(v==*(u32*)&Z->pid)return 1;}
+  r+=l;}
+ return 0;}
 static void link_tick(void){
  int i,ok;
  for(i=0;i<Z->n;i++)if(i!=Z->me&&!Z->p[Z->peer[i]].on){abort_nb();return;}
@@ -182,6 +193,7 @@ int h_HandleLinkConnection(void){
  if(Z->conn){
   if(field())Z->ini=1;
   if(Z->stato==0){Z->stato=1;hello();}
+  if(Z->nb&&annullata())abort_nb();
   recv();
   if(Z->ini&&((++Z->frame&127)==0||Z->res!=libero()))hello();
   for(i=0;i<4;i++)if(Z->p[i].on&&!((Z->iw-Z->ir)&0xffff)&&++Z->p[i].seen>1200*vel())gone(i);
