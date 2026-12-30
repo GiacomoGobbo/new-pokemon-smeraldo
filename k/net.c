@@ -254,7 +254,8 @@ static void me(void){
  if(e.g!=Z->last.g||e.m!=Z->last.m){if(e.kind==5)VICINO=0;}
  Z->warped=0;Z->last=e;sendpos(&e);}
 /* ---------- accodamento: il mio personaggio ripete i passi del capogruppo */
-static void vai(struct E*e){volatile u8*w=(u8*)Z->pend;w[0]=0x69;w[1]=0x39;w[2]=e->g;w[3]=e->m;w[4]=255;w[5]=e->x;w[6]=e->x>>8;w[7]=e->y;w[8]=e->y>>8;w[9]=0x27;w[10]=0x6b;w[11]=2;ScriptContext_SetupScript((u32)Z->pend);LockPlayerFieldControls();}
+static void vai(struct E*e){volatile u8*w=(u8*)Z->pend;{u8*s=SB1();w[0]=0x69;w[1]=0x3f;w[2]=s[4];w[3]=s[5];w[4]=255;w[5]=s[0];w[6]=s[1];w[7]=s[2];w[8]=s[3];w+=8;}   /* 0x3f: da dove vengo, per le uscite "dinamiche" (ascensori) */
+ w[1]=0x39;w[2]=e->g;w[3]=e->m;w[4]=255;w[5]=e->x;w[6]=e->x>>8;w[7]=e->y;w[8]=e->y>>8;w[9]=0x27;w[10]=0x6b;w[11]=2;ScriptContext_SetupScript((u32)Z->pend);LockPlayerFieldControls();}
 /* posto nella fila: 1 subito dietro al capogruppo, poi 2 e 3 */
 static int posto(void){int i,n=1;for(i=0;i<ME;i++)if(peerok(i)&&Z->p[i].lead==Z->lead)n++;return n;}
 static void segui(void){
@@ -264,10 +265,10 @@ static void segui(void){
  if(!Z->fn)return;
  e=Z->fq[0];
  if(e.kind==5){                                   /* il capogruppo ha cambiato mappa */
-  deq(Z->fq,&Z->fn);
-  if(e.g==g&&e.m==m)return;                       /* stessa mappa (per esempio dopo una lotta): i passi seguenti dicono dove andare */
-  VICINO=1;vai(&e);return;}
- {int i,r=posto(),cm=0;for(i=0;i<Z->fn;i++)if(Z->fq[i].kind==5&&(Z->fq[i].g!=g||Z->fq[i].m!=m))cm=1;
+  deq(Z->fq,&Z->fn);VICINO=1;
+  if(e.g==g&&e.m==m&&e.x+7==*(s16*)(o+0x10)&&e.y+7==*(s16*)(o+0x12))return;
+  vai(&e);return;}
+ {int i,r=posto(),cm=0;for(i=0;i<Z->fn;i++)if(Z->fq[i].kind==5)cm=1;
   if(Z->fn<=r&&!cm)return;                        /* resta indietro di tanti passi quanto il suo posto */
   if(e.g==g&&e.m==m)VICINO=1;else if(!VICINO){VICINO=1;deq(Z->fq,&Z->fn);vai(&e);return;}}
  deq(Z->fq,&Z->fn);

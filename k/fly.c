@@ -23,8 +23,28 @@ extern const struct D dst[];extern const u8 ndst;
 extern const u8 hoenn_lay[];
 #define VIS(i) FLAG(0x2890+(i))
 static int here(void){u8*sb=*(u8**)0x3005d8c;return sb[4]<34?0:secreg[*(u8*)(0x2037318+0x14)];}
+/* nomi della regione: voce e intestazione del PokéNav, descrizione, mappa al muro (0 Hoenn, 1 Kanto, 2 Settipelago) */
+struct N{const void*opt,*head;const u8*desc,*tit;};
+extern const struct N nomi[];
+#define TITOLO ((u8*)0x203f760)
+#define DESCR ((u8*)0x203f770)
+static const struct N*nome(void){int g=here();const struct N*n=&nomi[g>1?2:g];int i;
+ for(i=0;i<12;i++)TITOLO[i]=n->tit[i];
+ for(i=0;i<63;i++)DESCR[i]=n->desc[i];
+ return n;}
+struct SH{const void*d;u16 size,tag;};
+#define SHEET FN(u16,0x8034534,const void*)
+void h_opz(void){struct SH s;s.d=nome()->opt;s.size=0x3400;s.tag=3;SHEET(&s);SHEET((void*)0x861ccf0);FN(void,0x81c7464,const void*)((void*)0x861ccf8);}
+void h_testa(u32 id){struct SH s;u8*m,*p;u32 t;if(id>5)return;
+ {const struct SH*q=(const struct SH*)0x861c590+id;s.d=q->d;s.size=q->size;s.tag=q->tag;}if(id>3)s.d=nome()->head;
+ m=FN(u8*,0x81c7144,u32)(0);
+ LOADPAL((u8*)0x8dc80d4+s.tag*32,0x100+(FN(u8,0x8008804,u16)(1)<<4),0x20);
+ FN(void,0x82e801c,const void*,void*)(s.d,(void*)0x201c000);
+ t=FN(u16,0x8008620,u16)(2);
+ FN(int,0x8000e68,const void*,void*,u16,u32)((void*)0x201c000,(void*)(0x6010000+t*32),*(const u32*)s.d>>8,1);
+ p=PTR(m+0x20);U16(p+4)=(U16(p+4)&0xfc00)|((t+s.size)&0x3ff);U16(p+0x24)=id>3?56:64;}
 int c_load(void){u8*r=RM;int s=r[0x79],m=r[0x83],g;
- if(s==0)REG=here();
+ if(s==0){REG=here();nome();}
  g=REG;if(!g||s>2)return 0;
  if(s==0){if(m)MANAGED(r[0x80],tabs[g].tiles,0,0,0);else LZV(tabs[g].tiles,(void*)0x6008000);}
  else if(s==1){if(m){if(FREETMP())return 1;MANAGED(r[0x80],tabs[g].map,0,0,1);}else LZV(tabs[g].map,(void*)0x600e000);}
