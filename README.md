@@ -13,7 +13,7 @@ alcun legame con questo progetto.
 - Magnezone, Dusknoir, Electivire, Magmortar, evento di Regigigas
 - Kanto e Settipelago con livelli rialzati e volo in entrambe le regioni
 - Episodio di Deoxys
-- Gioco online fino a 4 giocatori: ci si vede sulla mappa, sfide 1 contro 1, in doppio, 2 contro 1, 2 contro 2, caccia insieme
+- Gioco online fino a 4 giocatori: ci si vede sulla mappa, sfide 1 contro 1, in doppio, 2 contro 1, 2 contro 2, caccia nell’erba alta con un capogruppo e gli altri in fila
 - Pagina unica per il browser con lobby a codice, chat vocale e velocità x2/x3 decisa da chi crea la lobby
 
 ## File

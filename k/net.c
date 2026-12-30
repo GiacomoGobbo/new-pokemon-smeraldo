@@ -29,6 +29,7 @@ static int vel(void){int v=V8(0x203f740);return v>1&&v<5?v:1;}
 #define UI V8(0x203f6b0)      /* chi sta usando i menu: 0 nessuno, battler+1 */
 #define UIT V8(0x203f6b1)
 #define SOLO (Z->nb&&Z->op==7&&Z->me==2)
+#define PREDA META              /* caccia: il Pokemon trovato nell'erba (100 byte), uguale per tutti */
 #define INLOTTA (V32(gBattleTypeFlags)&0x20)
 void*memcpy(void*d,const void*s,unsigned n){u8*a=d;const u8*b=s;while(n--)*a++=*b++;return d;}
 void*memset(void*d,int c,unsigned n){u8*a=d;while(n--)*a++=c;return d;}
@@ -47,10 +48,12 @@ static int put(int t,const void*d,int n){
  for(i=0;i<4;i++)Z->out[(w+i)&(RN-1)]=h[i];
  for(i=0;i<n;i++)Z->out[(w+4+i)&(RN-1)]=s[i];
  Z->ow=w+l;return 1;}
+/* libero = sulla mappa e senza dialoghi: solo cosi' si puo' partire tutti insieme per una lotta */
+static int libero(void){return field()&&!Z->nb&&!Z->armed&&!ArePlayerFieldControlsLocked();}
 static void hello(void){
  struct{u8 lp[28];u8 lead,on;}h;u8*s=SB2();zr(&h,30);
  *(u16*)h.lp=0x4003;cp(h.lp+4,s+0xa,4);cp(h.lp+8,s,8);h.lp[0x10]=0x81;h.lp[0x12]=0x81;h.lp[0x13]=s[8];*(u32*)(h.lp+0x14)=0x2211;h.lp[0x1a]=4;
- h.lead=Z->lead;h.on=1;put(HELLO,&h,30);}
+ h.lead=Z->lead;h.on=1|(Z->res=libero())<<1;put(HELLO,&h,30);}
 static void sendpos(struct E*e){put(POS,e,10);}
 static int peerok(int i){return i<4&&i!=ME&&Z->p[i].on;}
 static void enq(struct E*q,u8*n,int mx,const struct E*e){
@@ -104,6 +107,14 @@ int h_DoesLinkPlayerCountMatchSaved(void){return Z->nb?1:o_DoesLinkPlayerCountMa
 void h_TrySetLinkBattleTowerEnemyPartyLevel(void){if(!Z->nb)o_TrySetLinkBattleTowerEnemyPartyLevel();}
 void h_BtlController_EmitDrawTrainerPic(u8 b){if(Z->nb&&Z->op==3&&(V8(gActiveBattler)&1))return;o_BtlController_EmitDrawTrainerPic(b);}
 void h_GetFrontierTrainerName(u8*d,u16 id){if(Z->nb&&Z->op==3)GetSpeciesName(d,Z->sp);else o_GetFrontierTrainerName(d,id);}
+/* caccia: niente presentazione delle squadre, scritta VS veloce e, dopo la vittoria, niente allenatori che parlano */
+#define CACCIA (Z->nb&&Z->op==3)
+void h_CB2_PreInitMultiBattle(void){if(CACCIA)SetMainCallback2(CB2_InitBattleInternal_a|1);else o_CB2_PreInitMultiBattle();}
+void h_InitLinkBattleVsScreen(u8 t){int i;for(i=0;i<(CACCIA?6:1)&&V8(gTasks+40*t+4);i++)o_InitLinkBattleVsScreen(t);}
+void h_HandleEndTurn_BattleWon(void){o_HandleEndTurn_BattleWon();if(CACCIA)V32(gBattlescriptCurrInstr)=FINE_LOTTA;}
+/* sfondo del luogo in cui ci si trova, non quello delle lotte via cavo */
+void h_DrawMainBattleBackground(void){u32 f=V32(gBattleTypeFlags);if(CACCIA)V32(gBattleTypeFlags)=f&~0x102;o_DrawMainBattleBackground();V32(gBattleTypeFlags)=f;}
+int h_LoadChosenBattleElement(u8 k){int r;u32 f=V32(gBattleTypeFlags);if(CACCIA)V32(gBattleTypeFlags)=f&~0x102;r=o_LoadChosenBattleElement(k);V32(gBattleTypeFlags)=f;return r;}
 static void reset_link(void){int i;Z->closing=Z->sby=0;Z->cdone=Z->sdone=0;Z->pendn=0;Z->stall=0;for(i=0;i<4;i++){Z->p[i].cl=Z->p[i].st=0;V8(gBlockReceivedStatus+i)=0;}UI=0;V32(gLinkCallback)=0;}
 static void stop_nb(void){Z->nb=0;Z->armed=0;reset_link();V8(gReceivedRemoteLinkPlayers)=0;V32(gLinkStatus)=0;}
 /* l'amico si e' scollegato a meta' lotta: si torna alla mappa */
@@ -149,15 +160,16 @@ static void recv(void){
   for(i=4;i<l;i++)b[i-4]=Z->in[(r+i)&(RN-1)];
   Z->ir=r+l;p->seen=0;
   if(f==ME)continue;
-  if(t==HELLO){int nw=!p->on;cp(p->lp,b,28);p->lead=b[28];p->on=1;if(nw){p->n=0;hello();if(Z->last.x>-100)sendpos(&Z->last);}}
+  if(t==HELLO){int nw=!p->on;cp(p->lp,b,28);p->lead=b[28];p->gen=b[29]>>1&1;p->on=1;if(nw){p->n=0;hello();if(Z->last.x>-100)sendpos(&Z->last);}}
   else if(t==BYE)gone(f);
   else if(!p->on)continue;
-  else if(t==POS){struct E e;cp(&e,b,10);if(e.kind==0&&p->n==0){p->at=e;enq(p->q,&p->n,12,&e);}else enq(p->q,&p->n,12,&e);p->at=e;if(Z->lead==f)enq(Z->fq,&Z->fn,24,&e);}
+  else if(t==POS){struct E e;int qui;cp(&e,b,10);qui=e.kind==5&&e.g==p->at.g&&e.m==p->at.m&&e.x==p->at.x&&e.y==p->at.y;   /* ricomparso dov'era (dopo una lotta): la fila non si muove */
+   if(e.kind==0&&p->n==0){p->at=e;enq(p->q,&p->n,12,&e);}else enq(p->q,&p->n,12,&e);p->at=e;if(Z->lead==f&&e.kind&&!qui)enq(Z->fq,&Z->fn,24,&e);}
   else if(t==REQ&&b[0]==ME){Z->rq_from=f;Z->rq_op=b[1];}
   else if(t==CANCEL&&b[0]==ME){if(Z->rq_from==f)Z->rq_from=255;else if(!Z->nb)Z->ask_t=9000;}
   else if(t==REP&&b[0]==ME&&Z->ask_to==f)Z->ask_res=b[1]?1:2;
   else if(t==FOLLOW)p->lead=b[0];
-  else if(t==START){for(i=0;i<b[1];i++)if(b[2+i]==ME)break;if(i<b[1]&&!Z->nb){Z->op=b[0];Z->n=b[1];cp(Z->peer,b+2,4);Z->me=i;cp(&Z->ta,b+6,2);cp(&Z->tb,b+8,2);cp(&Z->sp,b+10,2);Z->lv=b[12];cp(&Z->pid,b+14,4);reset_link();Z->armed=1;}}
+  else if(t==START){for(i=0;i<b[1]&&i<4;i++)if(b[2+i]==ME)break;if(i<b[1]&&!Z->nb){Z->op=b[0];Z->n=b[1];cp(Z->peer,b+2,4);Z->me=i;cp(&Z->ta,b+6,2);cp(&Z->tb,b+8,2);cp(&Z->sp,b+10,2);Z->lv=b[12];cp(&Z->pid,b+14,4);if(Z->op==3)cp(PREDA,b+18,100);reset_link();Z->armed=1;}}
   else if(t==INV&&b[0]==ME){Z->rq_from=f;Z->rq_op=b[1]==7?9:8;}
   else if(t==INVR&&b[0]==ME){if(b[1])Z->ok|=1<<f;else{Z->ok|=0x80;Z->no++;}}
   else if(t==CLOSE)p->cl++;
@@ -171,7 +183,7 @@ int h_HandleLinkConnection(void){
   if(field())Z->ini=1;
   if(Z->stato==0){Z->stato=1;hello();}
   recv();
-  if((++Z->frame&127)==0&&Z->ini)hello();
+  if(Z->ini&&((++Z->frame&127)==0||Z->res!=libero()))hello();
   for(i=0;i<4;i++)if(Z->p[i].on&&!((Z->iw-Z->ir)&0xffff)&&++Z->p[i].seen>1200*vel())gone(i);
  }else if(Z->stato){for(i=0;i<4;i++)gone(i);Z->stato=0;Z->ow=Z->or=0;Z->ir=Z->iw;}
  if(!field())Z->warped=1;
@@ -230,6 +242,7 @@ int h_DoesObjectCollideWithObjectAt(u8*o,s16 x,s16 y){
  for(i=0;i<4;i++)if(sv[i]!=255)OE(sv[i])[0]|=1;
  return r;}
 /* ---------- la mia posizione */
+#define VICINO Z->fst           /* 0 = dopo un cambio di mappa non mio (per esempio al Centro): raggiungi il capogruppo */
 static void me(void){
  u8*o=PL(),*s=SB1();struct E e;int f=V8(gPlayerAvatar);
  e.g=s[4];e.m=s[5];e.x=*(s16*)(o+0x10)-7;e.y=*(s16*)(o+0x12)-7;e.dir=o[0x18]&15;e.av=f;e.el=o[0xb]&15;
@@ -238,21 +251,25 @@ static void me(void){
  else{int dx=e.x-Z->last.x,dy=e.y-Z->last.y;e.dir=o[0x18]>>4;
   if(e.g==Z->last.g&&e.m==Z->last.m&&(dx*dx+dy*dy)==4)e.kind=4;
   else if(f&6)e.kind=3;else e.kind=(f&0x80)?2:1;if(f&8)e.kind=3;}
+ if(e.g!=Z->last.g||e.m!=Z->last.m){if(e.kind==5)VICINO=0;}
  Z->warped=0;Z->last=e;sendpos(&e);}
 /* ---------- accodamento: il mio personaggio ripete i passi del capogruppo */
 static void vai(struct E*e){volatile u8*w=(u8*)Z->pend;w[0]=0x69;w[1]=0x39;w[2]=e->g;w[3]=e->m;w[4]=255;w[5]=e->x;w[6]=e->x>>8;w[7]=e->y;w[8]=e->y>>8;w[9]=0x27;w[10]=0x6b;w[11]=2;ScriptContext_SetupScript((u32)Z->pend);LockPlayerFieldControls();}
+/* posto nella fila: 1 subito dietro al capogruppo, poi 2 e 3 */
+static int posto(void){int i,n=1;for(i=0;i<ME;i++)if(peerok(i)&&Z->p[i].lead==Z->lead)n++;return n;}
 static void segui(void){
  u8*o=PL();struct E e;int g=SB1()[4],m=SB1()[5];
  if(ObjectEventIsMovementOverridden(o)&&!ObjectEventClearHeldMovementIfFinished(o))return;
  if(V16(gMain+0x2e)&2){ScriptContext_SetupScript(S_STACCA);LockPlayerFieldControls();return;}
- while(Z->fn>1&&Z->fq[0].kind==0)deq(Z->fq,&Z->fn);
  if(!Z->fn)return;
  e=Z->fq[0];
  if(e.kind==5){                                   /* il capogruppo ha cambiato mappa */
-  if(e.g==g&&e.m==m){int dx=e.x+7-*(s16*)(o+0x10),dy=e.y+7-*(s16*)(o+0x12);if(dx*dx+dy*dy<=2){deq(Z->fq,&Z->fn);return;}}
   deq(Z->fq,&Z->fn);
-  vai(&e);return;}
- if(Z->fn<2)return;                              /* resta un passo indietro */
+  if(e.g==g&&e.m==m)return;                       /* stessa mappa (per esempio dopo una lotta): i passi seguenti dicono dove andare */
+  VICINO=1;vai(&e);return;}
+ {int i,r=posto(),cm=0;for(i=0;i<Z->fn;i++)if(Z->fq[i].kind==5&&(Z->fq[i].g!=g||Z->fq[i].m!=m))cm=1;
+  if(Z->fn<=r&&!cm)return;                        /* resta indietro di tanti passi quanto il suo posto */
+  if(e.g==g&&e.m==m)VICINO=1;else if(!VICINO){VICINO=1;deq(Z->fq,&Z->fn);vai(&e);return;}}
  deq(Z->fq,&Z->fn);
  if(e.kind==0)return;
  {int dx=e.x+7-*(s16*)(o+0x10),dy=e.y+7-*(s16*)(o+0x12),ad=(dx<0?-dx:dx)+(dy<0?-dy:dy),d=e.dir,k=e.kind;
@@ -263,7 +280,7 @@ static void segui(void){
    if(ad==2&&dx&&dy){int i;for(i=Z->fn;i>0;i--)Z->fq[i]=Z->fq[i-1];Z->fn++;Z->fq[0]=e;dy=0;ad=1;k=1;}   /* in diagonale: due passi */
    else if(ad>2){vai(&e);return;}
    d=dx>0?4:dx<0?3:dy>0?1:2;if(ad==2)k=4;else if(k==4)k=1;}
-  if(Z->fn>3&&k<3)k=3;
+  if(Z->fn>2+posto()&&k<3)k=3;
   ObjectEventSetHeldMovement(o,act(k,d));}}
 void h_DoCB1_Overworld(u16 nk,u16 hk){
  if(Z->magic==0x324b4e4c&&!Z->pul){int i;Z->pul=1;for(i=0;i<4;i++){int k=ghost(i);if(k>=0)RemoveObjectEvent(OE(k));}}  /* amici rimasti nel salvataggio */
@@ -273,7 +290,9 @@ void h_DoCB1_Overworld(u16 nk,u16 hk){
    ghosts();
    if(Z->rq_from<4&&!Z->armed&&Z->rq_from!=ME&&(Z->lead>3||Z->rq_from==Z->lead)&&!(V8(gPlayerAvatar+3)==1)){
     ScriptContext_SetupScript(S_RICH);LockPlayerFieldControls();return;}
-   if(Z->armed&&Z->rq_from>3&&Z->ask_to>3){ScriptContext_SetupScript(S_VIA);LockPlayerFieldControls();return;}
+   if(Z->armed&&Z->rq_from>3&&Z->ask_to>3){
+    if(Z->lead<4){UpdatePlayerAvatarTransitionState();DoPlayerAvatarTransition();if(ObjectEventIsMovementOverridden(PL())&&!ObjectEventClearHeldMovementIfFinished(PL()))return;}
+ScriptContext_SetupScript(S_VIA);LockPlayerFieldControls();return;}
    if(Z->lead<4){UpdatePlayerAvatarTransitionState();DoPlayerAvatarTransition();segui();return;}
   }
  }else if(Z->magic==0x324b4e4c&&Z->ini){int i;for(i=0;i<4;i++){int k=ghost(i);if(k>=0)RemoveObjectEvent(OE(k));}Z->ini=Z->conn;}
@@ -287,11 +306,9 @@ void n_nome(void){nome(Z->talk);RES=Z->p[Z->talk&3].lead==ME?1:0;}
 void n_nomer(void){nome(Z->rq_from);RES=Z->rq_op;}
 static int vivi(void){int i,n=0;for(i=0;i<V8(gPlayerPartyCount);i++){u8*q=(u8*)(gPlayerParty+100*i);if(GetMonData(q,65,0)&&GetMonData(q,65,0)!=412)n++;}return n;}
 void n_vivi(void){RES=vivi();}
-/* selvatici della mappa per la caccia: 1 se ce ne sono */
-static int selv(u16*sp,u8*lv){int h=GetCurrentMapWildMonHeaderId();u32 a,b;int j;if(h==0xffff)return 0;a=V32(WILD+20*h+4);if(!a)a=V32(WILD+20*h+8),j=5;else j=12;if(!a)return 0;b=V32(a+4);j=Random()%(j==12?10:3);*sp=V16(b+4*j+2);*lv=V8(b+4*j+1);return 1;}
 void n_chiedi(void){                              /* SV4 = proposta */
- u8 b[2];u16 s;u8 l;RES=0;
- if(SV4==3&&!selv(&s,&l)){RES=3;return;}
+ u8 b[2];RES=0;
+ if(SV4==3){int i;b[1]=3;for(i=0;i<4;i++)if(peerok(i)&&Z->p[i].lead!=ME){b[0]=i;put(REQ,b,2);}RES=7;return;}   /* caccia: invito a tutti, chi accetta si accoda */
  if(SV4==1&&vivi()<2){RES=6;return;}
  if(SV4==7){int i,n=0;for(i=0;i<4;i++)n+=peerok(i);if(n<2){RES=5;return;}}
  if(SV4==6){int i,n=0;for(i=0;i<4;i++)n+=peerok(i);if(n<3){RES=4;return;}}
@@ -315,9 +332,23 @@ void n_prepara(void){                             /* chi propone decide i dettag
  if(Z->op==6){Z->n=4;k=2;for(i=0;i<4;i++)if(i!=ME&&i!=Z->talk)Z->peer[k++]=i;}
  if(Z->op==7){Z->n=3;for(i=0;i<4;i++)if(Z->ok>>i&1){Z->peer[2]=i;break;}for(i=0;i<4;i++)if(peerok(i)&&i!=Z->talk&&i!=Z->peer[2]){u8 c=i;put(CANCEL,&c,1);}}
  Z->ta=Random()%300;Z->tb=(Z->ta+1+Random()%298)%300;Z->sp=0;Z->lv=maxlv();Z->pid=Random()|Random()<<16;
- if(Z->op==3){u8 l;if(!selv(&Z->sp,&l))Z->sp=25;if(l+10<Z->lv)l=Z->lv-10;Z->lv=l>100?100:l;}
  zr(b,18);b[0]=Z->op;b[1]=Z->n;cp(b+2,Z->peer,4);cp(b+6,&Z->ta,2);cp(b+8,&Z->tb,2);cp(b+10,&Z->sp,2);b[12]=Z->lv;cp(b+14,&Z->pid,4);
  reset_link();Z->armed=1;put(START,b,18);}
+/* incontro nell'erba del capogruppo: chi lo segue lotta con lui, a coppie; chi resta spaiato affronta lo stesso Pokemon da solo */
+static int caccia(void){
+ u8 b[118],g[4];int i,n=1,k;struct E*l=&Z->last;
+ if(Z->magic!=0x324b4e4c||!Z->conn||!Z->ini||Z->nb||Z->armed||Z->lead<4||Z->rq_from<4||ArePlayerFieldControlsLocked()||GetCurrentMapWildMonHeaderId()==0xffff)return 0;
+ g[0]=ME;for(i=0;i<4;i++)if(peerok(i)&&Z->p[i].lead==ME&&Z->p[i].gen&&Z->p[i].at.g==l->g&&Z->p[i].at.m==l->m)g[n++]=i;
+ if(n<2)return 0;
+ cp(PREDA,(void*)gEnemyParty,100);Z->sp=GetMonData((void*)gEnemyParty,11,0);Z->lv=GetMonData((void*)gEnemyParty,56,0);
+ Z->op=3;Z->ta=Random()%300;Z->tb=(Z->ta+1+Random()%298)%300;Z->pid=Random();
+ for(k=n-1&~1;k>=0;k-=2){                         /* per ultimo il mio gruppo */
+  Z->n=n-k<2?1:2;zr(b,18);b[0]=3;b[1]=Z->n;Z->peer[0]=g[k];Z->peer[1]=Z->n>1?g[k+1]:0;cp(b+2,Z->peer,4);cp(b+6,&Z->ta,2);cp(b+8,&Z->tb,2);cp(b+10,&Z->sp,2);b[12]=Z->lv;cp(b+14,&Z->pid,4);cp(b+18,PREDA,100);
+  put(START,b,118);}
+ Z->me=0;reset_link();Z->armed=1;ScriptContext_SetupScript(S_VIA);LockPlayerFieldControls();return 1;}
+void h_BattleSetup_StartWildBattle(void){if(caccia())return;if(FlagGet(0x88c))DoSafariBattle();else DoStandardWildBattle();}
+void n_tipo(void){                                /* 1 = da solo contro il Pokemon trovato dal capogruppo */
+ RES=0;if(Z->op==3&&Z->n==1){Z->armed=0;ZeroEnemyPartyMons();cp((void*)gEnemyParty,PREDA,100);RES=1;}}
 void n_armato(void){RES=Z->armed?1:++Z->ask_t>900*vel()?2:0;}
 void n_zero(void){Z->ask_t=0;RES=0;}
 static const u16 FORTI[]={3,6,9,31,34,59,65,68,94,103,112,121,130,131,134,135,136,143,149,154,157,160,169,181,196,197,212,214,229,230,248,279,282,285,334,359,397,400};
@@ -341,7 +372,7 @@ void n_via(void){
   ReducePlayerPartyToSelectedMons();}
  if(Z->op==2||Z->op==3){
   f|=256;V16(gTrainerBattleOpponent_A)=Z->ta;V16(gTrainerBattleOpponent_B)=Z->tb;ZeroEnemyPartyMons();
-  if(Z->op==3){f&=~8;for(i=0;i<2;i++)CreateMon((void*)(gEnemyParty+300*i),Z->sp,Z->lv,20,1,Z->pid+i*25,0,0);}
+  if(Z->op==3){f&=~8;for(i=0;i<2;i++)cp((void*)(gEnemyParty+300*i),PREDA,100);}
   else{u32 r=Z->pid;int nf=sizeof(FORTI)/2,a=(r>>4)%nf;for(i=0;i<6;i++){a=(a+1+(r>>(i*4)&3)+4*(i&1))%nf;r=r*1103515245u+12345;CreateMon((void*)(gEnemyParty+100*i),FORTI[a],Z->lv,20,1,r,0,0);}}}
  V32(gBattleTypeFlags)=f;V8(gReceivedRemoteLinkPlayers)=1;V8(gWirelessCommType)=0;V8(gLinkType)=0x11;V8(gLinkType+1)=0x22;
  PlayBattleBGM();CleanupOverworldWindowsAndTilemaps();
@@ -350,7 +381,7 @@ void n_fine(void){                                /* 1 vinto 2 perso 3 pari 4 in
  int w=V8(gBattleOutcome),o=w&0x7f;stop_nb();if(Z->party){Z->party=0;LoadPlayerParty();}
  V32(gBattleTypeFlags)=0;RES=Z->lost?4:Z->op==3&&(w&0x80)?5:o>3?2:o;SV4=Z->op;Z->warped=1;}
 void n_preda(void){                               /* fase di cattura: lo stesso Pokemon, indebolito */
- u16 h;ZeroEnemyPartyMons();CreateMon((void*)gEnemyParty,Z->sp,Z->lv,20,1,Z->pid,0,0);h=GetMonData((void*)gEnemyParty,58,0)/4;if(!h)h=1;SetMonData((void*)gEnemyParty,57,&h);GetSpeciesName((void*)gStringVar1,Z->sp);}
+ u16 h;ZeroEnemyPartyMons();cp((void*)gEnemyParty,PREDA,100);h=GetMonData((void*)gEnemyParty,58,0)/4;if(!h)h=1;SetMonData((void*)gEnemyParty,57,&h);GetSpeciesName((void*)gStringVar1,Z->sp);}
 
 /* ---------- voce ONLINE del menu: la pagina (o il programma) attorno al gioco crea le lobby */
 struct L{volatile u8 host,cmd,st,err,np;volatile u8 code[8];u8 txt[12];};   /* st 0 fuori 1 in corso 2 dentro 3 errore */

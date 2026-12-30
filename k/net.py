@@ -1,10 +1,10 @@
 # ================= gioco in compagnia (Internet, tramite lo script amici.lua per mGBA)
 import sys as _s;_s.path.insert(0,'../net')
 import sy
-NF='SendBlock GetMultiplayerId SetCloseLinkCallback SetLinkStandbyCallback OpenLink HandleLinkConnection DoesLinkPlayerCountMatchSaved GetObjectEventScriptPointerByLocalIdAndMap DoesObjectCollideWithObjectAt DoCB1_Overworld TrySetLinkBattleTowerEnemyPartyLevel BtlController_EmitDrawTrainerPic GetFrontierTrainerName GetLinkPlayerCount PlayerBufferRunCommand LinkPartnerBufferRunCommand BuildNormalStartMenu StartMenuExitCallback'.split()
-FNS='''CB2_Overworld CB2_InitBattle CB2_ReturnToFieldContinueScriptPlayMapMusic BattleMainCB2'''.split()
-CALL='''m4aSongNumStop:v:u16 ResetTasks:v: ResetSpriteData:v: FreeAllWindowBuffers:v: FreeBattleResources:v: FreeBattleSpritesData:v: FreeMonSpritesGfx:v: SetMainCallback2:v:u32 RemoveObjectEvent:v:void* SpawnSpecialObjectEventParameterized:i:u8,u8,u8,s16,s16,u8 ObjectEventTurn:v:void*,u8 ObjectEventClearHeldMovementIfFinished:c:void* ObjectEventSetGraphicsId:v:void*,u8 MoveObjectEventToMapCoords:v:void*,s16,s16 ObjectEventSetHeldMovement:c:void*,u8 ObjectEventIsMovementOverridden:c:void* GetPlayerRunMovementAction:c:u32 GetRideWaterCurrentMovementAction:c:u32 GetJump2MovementAction:c:u32 GetWalkNormalMovementAction:c:u32 GetFaceDirectionMovementAction:c:u32 ScriptContext_SetupScript:v:u32 LockPlayerFieldControls:v: ArePlayerFieldControlsLocked:c: SetPlayerAvatarTransitionFlags:v:u16 UpdatePlayerAvatarTransitionState:v: DoPlayerAvatarTransition:v: GetMonData:i:void*,u32,void* SetMonData:v:void*,u32,const+void* GetCurrentMapWildMonHeaderId:h: Random:h: SavePlayerParty:v: LoadPlayerParty:v: HealPlayerParty:v: ReducePlayerPartyToSelectedMons:v: ZeroEnemyPartyMons:v: SetMultiPartnerMenuParty:v:u8 CreateMon:v:void*,u16,u8,u8,u8,u32,u8,u32 PlayBattleBGM:v: CleanupOverworldWindowsAndTilemaps:v: GetSpeciesName:v:void*,u16 PatchObjectPalette:v:u16,u8 UpdateSpritePaletteWithWeather:v:u8 RemoveExtraStartMenuWindows:v: HideStartMenu:v: FlagGet:c:u16 DoNamingScreen:v:u8,void*,u16,u16,u32,u32'''.split()
-VARS='gObjectEvents gPlayerAvatar gMain gLinkCallback gBlockReceivedStatus gBlockRecvBuffer gReceivedRemoteLinkPlayers gLinkStatus gPreBattleCallback1 gBattleStruct gBattleOutcome gSpecialVar_Result gSpecialVar_0x8004 gStringVar1 gPlayerPartyCount gPlayerParty gEnemyParty gLinkPlayers gTrainerBattleOpponent_A gTrainerBattleOpponent_B gSelectedOrderFromParty gBattleTypeFlags gWirelessCommType gLinkType gActiveBattler gSprites gPlttBufferUnfaded gPlttBufferFaded sCurrentSpecialObjectPaletteTag sNumStartMenuActions sStartMenuCursorPos sCurrentStartMenuActions gStringVar2 gMultiPartnerParty gBattleBufferA gPaletteFade gBattleControllerExecFlags'.split()
+NF='SendBlock GetMultiplayerId SetCloseLinkCallback SetLinkStandbyCallback OpenLink HandleLinkConnection DoesLinkPlayerCountMatchSaved GetObjectEventScriptPointerByLocalIdAndMap DoesObjectCollideWithObjectAt DoCB1_Overworld TrySetLinkBattleTowerEnemyPartyLevel BtlController_EmitDrawTrainerPic GetFrontierTrainerName GetLinkPlayerCount PlayerBufferRunCommand LinkPartnerBufferRunCommand BuildNormalStartMenu StartMenuExitCallback BattleSetup_StartWildBattle CB2_PreInitMultiBattle InitLinkBattleVsScreen HandleEndTurn_BattleWon DrawMainBattleBackground LoadChosenBattleElement'.split()
+FNS='''CB2_Overworld CB2_InitBattle CB2_InitBattleInternal CB2_ReturnToFieldContinueScriptPlayMapMusic BattleMainCB2'''.split()
+CALL='''m4aSongNumStop:v:u16 ResetTasks:v: ResetSpriteData:v: FreeAllWindowBuffers:v: FreeBattleResources:v: FreeBattleSpritesData:v: FreeMonSpritesGfx:v: SetMainCallback2:v:u32 RemoveObjectEvent:v:void* SpawnSpecialObjectEventParameterized:i:u8,u8,u8,s16,s16,u8 ObjectEventTurn:v:void*,u8 ObjectEventClearHeldMovementIfFinished:c:void* ObjectEventSetGraphicsId:v:void*,u8 MoveObjectEventToMapCoords:v:void*,s16,s16 ObjectEventSetHeldMovement:c:void*,u8 ObjectEventIsMovementOverridden:c:void* GetPlayerRunMovementAction:c:u32 GetRideWaterCurrentMovementAction:c:u32 GetJump2MovementAction:c:u32 GetWalkNormalMovementAction:c:u32 GetFaceDirectionMovementAction:c:u32 ScriptContext_SetupScript:v:u32 LockPlayerFieldControls:v: ArePlayerFieldControlsLocked:c: SetPlayerAvatarTransitionFlags:v:u16 UpdatePlayerAvatarTransitionState:v: DoPlayerAvatarTransition:v: GetMonData:i:void*,u32,void* SetMonData:v:void*,u32,const+void* GetCurrentMapWildMonHeaderId:h: Random:h: SavePlayerParty:v: LoadPlayerParty:v: HealPlayerParty:v: ReducePlayerPartyToSelectedMons:v: ZeroEnemyPartyMons:v: SetMultiPartnerMenuParty:v:u8 CreateMon:v:void*,u16,u8,u8,u8,u32,u8,u32 PlayBattleBGM:v: CleanupOverworldWindowsAndTilemaps:v: GetSpeciesName:v:void*,u16 PatchObjectPalette:v:u16,u8 UpdateSpritePaletteWithWeather:v:u8 RemoveExtraStartMenuWindows:v: HideStartMenu:v: FlagGet:c:u16 DoSafariBattle:v: DoStandardWildBattle:v: DoNamingScreen:v:u8,void*,u16,u16,u32,u32'''.split()
+VARS='gObjectEvents gPlayerAvatar gMain gLinkCallback gBlockReceivedStatus gBlockRecvBuffer gReceivedRemoteLinkPlayers gLinkStatus gPreBattleCallback1 gBattleStruct gBattleOutcome gSpecialVar_Result gSpecialVar_0x8004 gStringVar1 gPlayerPartyCount gPlayerParty gEnemyParty gLinkPlayers gTrainerBattleOpponent_A gTrainerBattleOpponent_B gSelectedOrderFromParty gBattleTypeFlags gWirelessCommType gLinkType gActiveBattler gSprites gPlttBufferUnfaded gPlttBufferFaded sCurrentSpecialObjectPaletteTag sNumStartMenuActions sStartMenuCursorPos sCurrentStartMenuActions gStringVar2 gMultiPartnerParty gBattleBufferA gPaletteFade gBattleControllerExecFlags gTasks gBattlescriptCurrInstr'.split()
 fa={};MSTOP=0x82e1188
 def fad(n):
     if n=='m4aSongNumStop':return MSTOP
@@ -24,13 +24,14 @@ def tramp(a):
     s+='push {r0,r1}\nldr r0,=%#x\nstr r0,[sp,#4]\npop {r0,pc}\n.ltorg'%((a+2*n)|1)
     s=''.join(l+'\n' for l in s.split('\n'));open('tr.s','w').write('.syntax unified\n.thumb\n'+s);kb.al(4)
     subprocess.check_call(['arm-none-eabi-gcc','-mthumb','-mcpu=arm7tdmi','-nostdlib','-Wl,-Ttext=%#x'%kb.cur,'-Wl,-e,0','tr.s','-o','tr.elf'],stderr=subprocess.DEVNULL);subprocess.check_call(['arm-none-eabi-objcopy','-O','binary','-j','.text','tr.elf','tr.bin']);return add(open('tr.bin','rb').read())
-hdr=''.join('#define %s %#xu\n'%(v,sy.RAM[v]) for v in VARS)+''.join('#define %s_a %#xu\n'%(f,fad(f)) for f in FNS)+'#define WILD %#xu\n#define SE_LOW 27\n#define CMD_STANDBY 53\n'%nw
+hdr=''.join('#define %s %#xu\n'%(v,sy.RAM[v]) for v in VARS)+''.join('#define %s_a %#xu\n'%(f,fad(f)) for f in FNS)+'#define WILD %#xu\n#define SE_LOW 27\n#define CMD_STANDBY 53\n#define FINE_LOTTA 0x82db9e3u\n'%nw
 CT={'v':'void','i':'int','c':'u8','h':'u16'}
 for q in CALL:
     n,r,a=q.split(':');hdr+='#define %s ((%s(*)(%s))%#xu)\n'%(n,CT[r],(a or 'void').replace('+',' '),fad(n)|1)
-sig=dict(SendBlock='int,(u32,const void*,u16)',GetMultiplayerId='u8,(void)',SetCloseLinkCallback='void,(void)',SetLinkStandbyCallback='void,(void)',OpenLink='void,(void)',HandleLinkConnection='u8,(void)',DoesLinkPlayerCountMatchSaved='u8,(void)',GetObjectEventScriptPointerByLocalIdAndMap='int,(u8,u8,u8)',DoesObjectCollideWithObjectAt='u8,(void*,s16,s16)',DoCB1_Overworld='void,(u16,u16)',TrySetLinkBattleTowerEnemyPartyLevel='void,(void)',BtlController_EmitDrawTrainerPic='void,(u8)',GetFrontierTrainerName='void,(u8*,u16)',PlayerBufferRunCommand='void,(void)',LinkPartnerBufferRunCommand='void,(void)',BuildNormalStartMenu='void,(void)',StartMenuExitCallback='int,(void)')
+sig=dict(SendBlock='int,(u32,const void*,u16)',GetMultiplayerId='u8,(void)',SetCloseLinkCallback='void,(void)',SetLinkStandbyCallback='void,(void)',OpenLink='void,(void)',HandleLinkConnection='u8,(void)',DoesLinkPlayerCountMatchSaved='u8,(void)',GetObjectEventScriptPointerByLocalIdAndMap='int,(u8,u8,u8)',DoesObjectCollideWithObjectAt='u8,(void*,s16,s16)',DoCB1_Overworld='void,(u16,u16)',TrySetLinkBattleTowerEnemyPartyLevel='void,(void)',BtlController_EmitDrawTrainerPic='void,(u8)',GetFrontierTrainerName='void,(u8*,u16)',PlayerBufferRunCommand='void,(void)',LinkPartnerBufferRunCommand='void,(void)',BuildNormalStartMenu='void,(void)',StartMenuExitCallback='int,(void)',CB2_PreInitMultiBattle='void,(void)',InitLinkBattleVsScreen='void,(u8)',HandleEndTurn_BattleWon='void,(void)',DrawMainBattleBackground='void,(void)',LoadChosenBattleElement='u8,(u8)')
+assert bytes(E.b(0x82db9e3,5))==b'\x57\x12\x40\x00\x3e',E.b(0x82db9e3,5).hex()
 for n in NF:
-    if n in('BuildNormalStartMenu','StartMenuExitCallback','GetLinkPlayerCount'):continue
+    if n in('BuildNormalStartMenu','StartMenuExitCallback','GetLinkPlayerCount','BattleSetup_StartWildBattle'):continue
     r,a=sig[n].split(',',1);hdr+='#define o_%s ((%s(*)%s)%#xu)\n'%(n,r,a,tramp(fad(n))|1)
 # gli script stanno a indirizzi fissati prima: piccole celle con un salto (goto)
 CEL={n:add(b'\x05'+bytes(4)+b'\x02',4) for n in('S_AMICO','S_RICH','S_VIA','S_STACCA','S_ONLINE')}
@@ -52,10 +53,12 @@ def M_(t):return msg(P(t))
 def fermo(t):return [op(0x0f,('b',0),('w',TV(P(t)))),op(0x67,('w',0)) if 0 else op(9,('b',4))]
 # dopo la lotta
 gio=raw([op(0x68),op(0xb7)]+FI)
-presa=raw([N_('n_preda')]+M_('$1 è stremato! È il momento di catturarlo: ognuno ci prova con le sue BALL!')+[op(5,('w',gio))])
+presa=raw([N_('n_preda')]+M_('$1 è stremato! Ora prova a catturarlo!')+[op(5,('w',gio))])
 vinto=raw(seq(3,presa,0x8004)+M_('Avete vinto! Che squadra!' if 0 else 'Hai vinto!')+FI)
 perso=raw(M_('Hai perso... Ma è stata una bella lotta!')+FI);pari=raw(M_('È finita in parità!')+FI);fuga=raw(M_('La caccia è finita con una fuga.')+FI);inter=raw(M_('Il collegamento si è interrotto. La lotta è annullata.')+FI)
-via=raw([op(0x69),op(0x97,('b',1)),N_('n_via'),op(0x27),N_('n_fine')]+seq(1,vinto)+seq(2,perso)+seq(3,pari)+seq(5,fuga)+[op(5,('w',inter))])
+viab=raw([op(0x97,('b',1)),N_('n_via'),op(0x27),N_('n_fine')]+seq(1,vinto)+seq(2,perso)+seq(3,pari)+seq(5,fuga)+[op(5,('w',inter))])
+solo_=raw([op(0xb7)]+FI)
+via=raw([op(0x69),N_('n_tipo')]+seq(1,solo_)+[op(5,('w',viab))])
 nop=raw(M_('La sfida è stata annullata.')+FI)
 # chi propone
 pronto=raw([N_('n_prepara'),op(5,('w',via))])
@@ -65,18 +68,19 @@ seg=raw([N_('n_segui')]+M_('Ora segui $1! Premi B quando vuoi fermarti.')+FI)
 guida=raw(M_('$1 ti segue!')+FI)
 sis=raw([op(0x68)]+seq(4,seg,0x8004)+seq(5,guida,0x8004)+seq(6,inv,0x8004)+seq(7,inv,0x8004)+[op(5,('w',pronto))])
 sino=raw(M_('$1 non può, adesso.')+FI)
-nosel=raw(M_('Qui non ci sono POKéMON selvatici.')+FI);pochi3=raw(M_('Per il 2 contro 1 servono almeno tre giocatori nella lobby.')+FI);due=raw(M_('Per questa lotta ti servono almeno due POKéMON!')+FI);pochi=raw(M_('Per il 2 contro 2 servono quattro giocatori collegati.')+FI)
-chiedi=raw([N_('n_chiedi')]+seq(3,nosel)+seq(4,pochi)+seq(5,pochi3)+seq(6,due)+[op(0x67,('w',T('Aspettiamo la risposta...\nPremi B per annullare.'))),op(0x28,('h',30)),op(5,('w',attendi('n_attesa',sis,sino)))])
+capo=raw(M_('Sei il capogruppo! Chi accetta ti segue. Cerca i POKéMON nell\'erba alta: lotterete insieme.')+FI);pochi3=raw(M_('Per il 2 contro 1 servono almeno tre giocatori nella lobby.')+FI);due=raw(M_('Per questa lotta ti servono almeno due POKéMON!')+FI);pochi=raw(M_('Per il 2 contro 2 servono quattro giocatori collegati.')+FI)
+chiedi=raw([N_('n_chiedi')]+seq(7,capo)+seq(4,pochi)+seq(5,pochi3)+seq(6,due)+[op(0x67,('w',T('Aspettiamo la risposta...\nPremi B per annullare.'))),op(0x28,('h',30)),op(5,('w',attendi('n_attesa',sis,sino)))])
 lasc=raw([op(0x68)]+FI)
 men=[op(0x6a),op(0x5a),N_('n_nome'),op(0x0f,('b',0),('w',TV('$1: ciao!\nChe cosa facciamo?'))),op(0x66),op(0x6f,('b',8 if 0 else 11),('b',0),('b',180),('b',0))]
 for i in range(8):men+=seq(i,raw([op(0x68),op(0x16,('h',0x8004),('h',i)),op(5,('w',chiedi))]))
 amico=raw(men+[op(5,('w',lasc))])
 # chi riceve la proposta
-dom_=['ti sfida 1 contro 1!\nAccetti?','ti sfida in una lotta in\ndoppio! Accetti?','vuole lottare in squadra con te\ncontro due allenatori! Accetti?','ti invita a una caccia insieme!\nAccetti?','vuole accodarsi a te.\nAccetti?','ti chiede di seguirlo o seguirla.\nAccetti?','vuole fare squadra con te in un\n2 contro 2! Accetti?','vuole fare squadra con te in un\n2 contro 1! Accetti?','ti sfida in un 2 contro 2!\nAccetti?','ti sfida in un 2 contro 1: tu da solo\ncontro due! Accetti?']
+dom_=['ti sfida 1 contro 1!\nAccetti?','ti sfida in una lotta in\ndoppio! Accetti?','vuole lottare in squadra con te\ncontro due allenatori! Accetti?','ti invita a cacciare insieme nell\'erba\nalta. Accetti?','vuole accodarsi a te.\nAccetti?','ti chiede di seguirlo o seguirla.\nAccetti?','vuole fare squadra con te in un\n2 contro 2! Accetti?','vuole fare squadra con te in un\n2 contro 1! Accetti?','ti sfida in un 2 contro 2!\nAccetti?','ti sfida in un 2 contro 1: tu da solo\ncontro due! Accetti?']
 rno=raw(FI)
 aspv=attendi('n_armato',via,nop)
 seg2=raw([N_('n_segui')]+M_('Ora segui $1! Premi B quando vuoi fermarti.')+FI)
-rsi=raw(seq(4,guida,0x8004)+seq(5,seg2,0x8004)+[N_('n_zero'),op(5,('w',aspv))])
+segc=raw([N_('n_segui'),op(0x67,('w',TV(P('Ora segui $1!')))),op(0x66),op(0x28,('h',50)),op(0x68)]+FI)   # caccia: si chiude da solo
+rsi=raw(seq(3,segc,0x8004)+seq(4,guida,0x8004)+seq(5,seg2,0x8004)+[N_('n_zero'),op(5,('w',aspv))])
 rr=raw([N_('n_rispondi')]+seq(2,rno)+seq(3,due)+[op(5,('w',rsi))])
 rich=[op(0x69),N_('n_nomer')]
 for i,t in enumerate(dom_):
