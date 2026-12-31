@@ -41,7 +41,7 @@ table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:5px 0;border
 <div id="tocco" aria-hidden="true"></div>
 <footer><label class="b">Carica salvataggio<input id="file" type="file" accept=".sav,.srm"></label><button id="scarica" type="button">Scarica salvataggio</button><button id="muto" type="button">Audio: sì</button><button id="pieno" type="button" class="pc">Schermo intero</button><button id="aiuto" type="button">Comandi</button><button id="sblocca" type="button">Sblocca</button><button id="diagnosi" type="button" hidden>Scarica diagnosi</button><span id="sal" role="status"></span></footer>
 <div id="avviso" role="status"></div>
-<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 14 (caccia nell’erba con capogruppo)</p></div></div>
+<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 15 (caccia nell’erba con capogruppo)</p></div></div>
 <div class="velo" id="guida" hidden><div class="carta"><h2>Comandi</h2><table><tr><td>Muoversi</td><td>Frecce</td></tr><tr><td>A (conferma, parla)</td><td>X</td></tr><tr><td>B (annulla, corri)</td><td>Z</td></tr><tr><td>Start (menu)</td><td>Invio</td></tr><tr><td>Select</td><td>Backspace</td></tr><tr><td>L / R</td><td>A / S</td></tr><tr><td>Gioco veloce (non in lobby)</td><td>Spazio premuto</td></tr></table><p>Funziona anche un controller collegato al computer.</p><p>Il gioco si conserva in questo browser quando salvi dal menu con SALVA. Ogni tanto scarica anche una copia: se cancelli i dati del browser, quella resta.</p><p style="font-size:13px">Emulatore: mGBA 0.10.2 di Vicki Pfau e altri, licenza MPL 2.0, codice su github.com/mgba-emu/mgba. Collegamento: PeerJS, licenza MIT.</p><div class="fila"><button id="chiudi" type="button">Chiudi</button></div></div></div>
 <script>/*MGBA*/</script>
 <script>/*PEER*/</script>
@@ -88,7 +88,7 @@ let ac,quando=0,SR=48000,sil=null,fermo=0,ultT=-1;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function silenzio(){const n=8000,b=new Uint8Array(44+n*2),d=new DataView(b.buffer),t=(p,x)=>{for(let i=0;i<x.length;i++)b[p+i]=x.charCodeAt(i)};t(0,"RIFF");d.setUint32(4,36+n*2,true);t(8,"WAVEfmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);t(36,"data");d.setUint32(40,n*2,true);
  let x="";for(const v of b)x+=String.fromCharCode(v);const a=document.createElement("audio");a.src="data:audio/wav;base64,"+btoa(x);a.loop=true;a.setAttribute("playsinline","");a.disableRemotePlayback=true;return a}
-function nuovoAc(){try{if(ac)ac.close().catch(()=>{})}catch(e){}ac=null;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}quando=0;fermo=0;ultT=-1}
+function nuovoAc(){try{if(ac)ac.close().catch(()=>{})}catch(e){}ac=null;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}quando=0;fermo=0;ultT=-1;if(typeof V!=="undefined"){V.muta=null;micAscolta();for(const v of V.cl.values()){v.fin=0;aggiornaTraccia(v)}}}
 function sveglia(){vociRiparti();if(muto||!ac)return;if(fermo>=2)nuovoAc();if(!ac)return;
  if(IOS){try{if(navigator.audioSession)navigator.audioSession.type=V.mic?"play-and-record":"playback"}catch(e){}if(!sil)sil=silenzio();if(sil.paused){const q=sil.play();if(q)q.catch(()=>{})}}
  if(ac.state!=="running"){try{const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,SR);s.connect(ac.destination);s.start(0)}catch(e){}const q=ac.resume();if(q)q.then(scritta,()=>{})}scritta()}
@@ -137,7 +137,7 @@ function indietro(quando){if(conta-ultBlocco>3600)prove=0;ultBlocco=conta;const 
 function animazione(){requestAnimationFrame(animazione);giro(performance.now())}
 try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16)"])));w.onmessage=()=>{const t=performance.now();if(t-prima>40)giro(t)}}catch(e){setInterval(()=>{const t=performance.now();if(t-prima>40)giro(t)},16)}
 /* ---------- rete: memoria del gioco */
-const Z=0x3d000,LB=0x3f700,MAGIA=0x324b4e4c,AN=4096,VER=10;
+const Z=0x3d000,LB=0x3f700,MAGIA=0x324b4e4c,AN=4096,VER=11;
 const g8=a=>m.HEAPU8[ew+a],s8=(a,v)=>{m.HEAPU8[ew+a]=v},g16=a=>g8(a)|g8(a+1)<<8,s16=(a,v)=>{s8(a,v&255);s8(a+1,v>>8&255)};
 const pronta=()=>(g16(Z)|g16(Z+2)<<16)===MAGIA;
 const pacco=(da,tipo,d=[])=>Uint8Array.from([d.length+4&255,d.length+4>>8,da,tipo,...d]);
@@ -238,6 +238,7 @@ function accogli(con,g){const c={con};L.attesa.add(c);setTimeout(()=>{if(c.id==n
  con.on("data",q=>{if(g!==L.gen||c.fuori)return;const t=[];for(const b of taglia(new Uint8Array(q))){
    if(b[3]===102&&c.id==null){let id=1;while(id<4&&L.ospiti.has(id))id++;const no=b[4]!==VER?1:id>3?2:0;if(no){manda(c,pacco(255,101,[no]));setTimeout(via,800);return}
     c.id=id;L.attesa.delete(c);L.ospiti.set(id,c);manda(c,pacco(255,100,[id]));dillo();avviso("Un amico è entrato nella lobby!")}
+   else if(b[3]===110&&c.id!=null){b[2]=c.id;if(b[4]&1)voceSuona(b);for(const[i,d]of L.ospiti)if(d!==c&&b[4]>>i&1)manda(d,b)}
    else if(b[3]<100&&c.id!=null){b[2]=c.id;alGioco(b);t.push(b)}}
   if(t.length)for(const d of L.ospiti.values())if(d!==c)for(const b of t)manda(d,b)})}
 function dillo(){mostra();velManda();const b=pacco(255,103,[giocatori()]);for(const c of L.ospiti.values())manda(c,b);
@@ -259,7 +260,7 @@ function entra(codice){const tent=L.tent;lascia();const g=L.gen;L.modo="entra";L
   con.on("data",q=>{if(g!==L.gen||!mio())return;for(const b of taglia(new Uint8Array(q)))riceve(b)})};
  p.on("error",e=>{if(g===L.gen&&!L.dentro)ponte(e.type==="peer-unavailable"?1:3)});
  function riceve(b){if(g!==L.gen)return;if(b[3]===100){L.id=b[4];L.dentro=true;L.tent=0;clearTimeout(L.tm);esito(2);mostra();avviso("Sei nella lobby "+codice+"!"+(L.host.con.ponte?" Le vostre reti non si parlano direttamente: uso il ponte, può essere un po' più lento.":"")+" Per parlare accendi il microfono in alto.",7000)}
-   else if(b[3]===101){fallito(b[4]===2?2:3,b[4]===1?"Avete due versioni diverse del gioco: usate lo stesso file.":"");return}else if(b[3]===103){L.quanti=b[4];mostra()}else if(b[3]===104){leggiElenco(b)}else if(b[3]===105){velRicevi(b[4])}else if(L.dentro)alGioco(b)}
+   else if(b[3]===101){fallito(b[4]===2?2:3,b[4]===1?"Avete due versioni diverse del gioco: usate lo stesso file.":"");return}else if(b[3]===103){L.quanti=b[4];mostra()}else if(b[3]===104){leggiElenco(b)}else if(b[3]===105){velRicevi(b[4])}else if(b[3]===110){voceSuona(b)}else if(L.dentro)alGioco(b)}
  p.on("open",()=>{if(g!==L.gen||L.host)return;attacca(p.connect(PRE+codice,{reliable:true,serialization:"raw"}))})}
 addEventListener("pagehide",()=>{if(L.modo)lascia()});
 addEventListener("beforeunload",e=>{if(L.modo&&L.dentro){e.preventDefault();e.returnValue=""}});
@@ -271,7 +272,7 @@ const traccia=()=>V.mic||mutaT();
 function nomeDi(i){if(!pronta())return"Giocatore "+(i+1);let t="";for(let k=0;k<7;k++){const c=g8(Z+0x2010+i*0xa8+144+k);if(c===255||(!c&&!t))break;t+=c>=0xbb&&c<0xd5?String.fromCharCode(65+c-0xbb):c>=0xd5&&c<0xef?String.fromCharCode(97+c-0xd5):c>=0xa1&&c<0xab?String.fromCharCode(48+c-0xa1):c===0?" ":"·"}return t.trim()||"Giocatore "+(i+1)}
 /* elenco {numero: id peer} degli altri: si aprono i collegamenti nuovi e si chiudono quelli di chi e' uscito */
 function vociElenco(m_){for(const[i,v]of V.cl)if(m_.get(i)!==v.id){vociChiudi(v);V.cl.delete(i);V.zitti.delete(i)}
- for(const[i,id]of m_)if(i!==ioId()&&!V.cl.has(i)){const v={i,id,call:null,audio:null,prove:0};V.cl.set(i,v);if(ioId()<i)chiama(v)}vociMostra()}
+ for(const[i,id]of m_)if(i!==ioId()&&!V.cl.has(i)){const v={i,id,call:null,audio:null,prove:0,nato:performance.now()};V.cl.set(i,v);if(ioId()<i)chiama(v)}vociMostra()}
 function vociChiudi(v){v.via=true;clearTimeout(v.tm);const c=v.call;v.call=null;if(c)try{c.close()}catch(e){}if(v.audio){v.audio.pause();v.audio.srcObject=null;v.audio=null}}
 function chiama(v){if(v.via||!L.peer||L.peer.destroyed)return;const t=traccia();if(!t)return;v.prove++;let c;try{if(!L.peer.disconnected)c=L.peer.call(v.id,new MediaStream([t]))}catch(e){}
  if(c)collega(v,c);clearTimeout(v.tm);v.tm=setTimeout(()=>{if(!v.via&&!v.audio&&v.prove<8){const k=v.call;v.call=null;if(k)try{k.close()}catch(e){}chiama(v)}},c?12000:4000)}
@@ -283,25 +284,46 @@ function collega(v,c){v.call=c;v.sd=v.se=0;aggiornaTraccia(v);
 function rispondi(c,g,volte=0){if(g!==L.gen)return;for(const v of V.cl.values())if(v.id===c.peer&&v.i<ioId()){const t=traccia();if(!t)break;const era=v.call;v.call=null;if(era)try{era.close()}catch(e){}collega(v,c);c.answer(new MediaStream([t]));return}
  if(volte<10)setTimeout(()=>rispondi(c,g,volte+1),500);else try{c.close()}catch(e){}}
 function aggiornaTraccia(v){const p=v.call&&v.call.peerConnection,t=traccia();if(!p||!t)return;for(const s of p.getSenders())if(s.track!==t)s.replaceTrack(t).catch(()=>{})}
+/* voce di riserva: se due giocatori non riescono a parlarsi direttamente (reti che non si vedono, ponte), l'audio passa
+   compresso (IMA ADPCM, 8000 campioni al secondo) nello stesso canale del gioco, solo mentre qualcuno parla */
+const diretta=v=>{const p=v.call&&v.call.peerConnection;return!!(v.audio&&p&&/^(connected|completed)$/.test(p.iceConnectionState))};
+const riserva=v=>!diretta(v)&&performance.now()-v.nato>6000;
+const PASSI=(()=>{const a=[7];while(a.length<89){const x=a[a.length-1];a.push(Math.min(32767,Math.max(x+1,Math.round(x*1.1))))}return a})(),SALTI=[-1,-1,-1,-1,2,4,6,8],VN=500;
+const lim=(x,a,b)=>x<a?a:x>b?b:x;
+function comprimi(c,z,o){for(let i=0;i<c.length;i++){const p=PASSI[z.k];let d=c[i]-z.x,n=0;if(d<0){n=8;d=-d}n|=Math.min(7,Math.floor(d*4/p));z.x=lim(z.x+(n&8?-1:1)*((2*(n&7)+1)*p>>3),-32768,32767);z.k=lim(z.k+SALTI[n&7],0,88);o[i>>1]|=n<<4*(i&1)}}
+function espandi(b,z,n){const o=new Float32Array(n);for(let i=0;i<n;i++){const v=b[i>>1]>>4*(i&1)&15,p=PASSI[z.k];z.x=lim(z.x+(v&8?-1:1)*((2*(v&7)+1)*p>>3),-32768,32767);z.k=lim(z.k+SALTI[v&7],0,88);o[i]=z.x/32768}return o}
+/* microfono: misura il livello e prepara i pezzi da spedire a chi non e' collegato direttamente */
+function micAscolta(){for(const n of[V.src,V.an,V.pr])if(n)try{n.disconnect()}catch(e){}V.src=V.an=V.pr=null;if(!V.mic||!ac)return;
+ try{V.src=ac.createMediaStreamSource(new MediaStream([V.mic]));V.an=ac.createAnalyser();V.an.fftSize=16384;V.src.connect(V.an);
+  const pr=V.pr=ac.createScriptProcessor(2048,1,1),q=ac.sampleRate/8000,z={x:0,k:0};let s=0,n=0,f=0,c=[],parla=0;
+  pr.onaudioprocess=e=>{if(V.pr!==pr)return;let m=0;for(const v of V.cl.values())if(riserva(v))m|=1<<v.i;if(!m||!L.dentro){c=[];return}
+   const d=e.inputBuffer.getChannelData(0);for(let i=0;i<d.length;i++){s+=d[i];n++;f++;if(f>=q){f-=q;c.push(lim(Math.round(s/n*32767),-32768,32767));s=0;n=0}}
+   while(c.length>=VN){const t=c.splice(0,VN);let g=0;for(const x of t)g+=x*x;if(Math.sqrt(g/VN)>180)parla=10;if(parla<=0)continue;parla--;
+    const o=new Uint8Array(5+VN/2);o[0]=m;o[1]=z.x&255;o[2]=z.x>>8&255;o[3]=z.k;comprimi(t,z,o.subarray(5));const b=pacco(ioId(),110,o);
+    if(L.modo==="ospita"){for(const[i,h]of L.ospiti)if(m>>i&1)manda(h,b)}else manda(L.host,b)}};
+  V.src.connect(pr);pr.connect(ac.destination)}catch(e){}}
+function voceSuona(b){const v=V.cl.get(b[2]);if(!v||b.length<9+VN/2||diretta(v))return;v.quando=v.dati=performance.now();if(!ac||ac.state!=="running"||V.zitti.has(v.i))return;
+ const z={x:(b[5]|b[6]<<8)<<16>>16,k:Math.min(88,b[7])},o=espandi(b.subarray(9),z,VN),q=ac.createBuffer(1,VN,8000);q.getChannelData(0).set(o);
+ const t=ac.currentTime;if(!v.fin||v.fin<t+.02)v.fin=t+.2;if(v.fin>t+1.2)return;const s=ac.createBufferSource();s.buffer=q;s.connect(ac.destination);s.start(v.fin);v.fin+=q.duration}
 function vociRiparti(){for(const v of V.cl.values())if(v.audio&&v.audio.paused){const q=v.audio.play();if(q)q.catch(()=>{})}}
 function vociFine(){for(const v of V.cl.values())vociChiudi(v);V.cl.clear();V.zitti.clear();micSpento();V.muta=null;vociMostra()}
-function micSpento(){const t=V.mic;V.mic=null;V.livello=0;if(V.src)try{V.src.disconnect()}catch(e){}V.src=V.an=null;for(const v of V.cl.values())aggiornaTraccia(v);if(t){t.onended=null;t.stop();if(IOS)try{navigator.audioSession.type="playback"}catch(e){}}vociMostra()}
+function micSpento(){const t=V.mic;V.mic=null;V.livello=0;micAscolta();for(const v of V.cl.values())aggiornaTraccia(v);if(t){t.onended=null;t.stop();if(IOS)try{navigator.audioSession.type="playback"}catch(e){}}vociMostra()}
 async function micAcceso(){if(V.chiede)return;const g=L.gen;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){avviso(IOS?"L'iPhone non dà il microfono a un gioco aperto come file. Puoi comunque ascoltare gli amici.":"Questo browser non dà il microfono a un gioco aperto come file. Prova con Chrome o Edge.",8000);return}
  V.chiede=true;vociMostra();if(IOS)try{navigator.audioSession.type="play-and-record"}catch(e){}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}),t=st.getAudioTracks()[0];
   if(g!==L.gen||!L.dentro){t.stop();throw 0}
   V.mic=t;t.onended=()=>{if(V.mic===t){micSpento();avviso("Il microfono si è spento.")}};for(const v of V.cl.values())aggiornaTraccia(v);
-  try{V.src=ac.createMediaStreamSource(st);V.an=ac.createAnalyser();V.an.fftSize=16384;V.src.connect(V.an)}catch(e){}
+  micAscolta();
   avviso("Microfono acceso: gli amici ti sentono.")
  }catch(e){if(IOS)try{navigator.audioSession.type="playback"}catch(x){}if(e)avviso(e.name==="NotFoundError"?"Non trovo nessun microfono.":e.name==="NotReadableError"?"Il microfono è occupato da un'altra app.":"Il microfono non è permesso. Consentilo nelle impostazioni del browser. Puoi comunque ascoltare gli amici.",7000)}
  V.chiede=false;sveglia();vociMostra()}
 $("mic").onclick=e=>{e.target.blur();if(V.mic)micSpento();else micAcceso()};
 function vociMostra(){const b=$("mic");b.textContent=V.chiede?"Microfono...":V.mic?"Microfono: sì":"Microfono: no";b.setAttribute("aria-pressed",!!V.mic);
  const box=$("voci"),ids=[...V.cl.keys()].sort();while(box.children.length>ids.length)box.lastChild.remove();while(box.children.length<ids.length){const n=document.createElement("button");n.type="button";n.append(document.createElement("i"),document.createElement("span"));n.onclick=()=>{n.blur();const i=+n.dataset.i;if(V.zitti.has(i))V.zitti.delete(i);else V.zitti.add(i);const v=V.cl.get(i);if(v&&v.audio)v.audio.muted=V.zitti.has(i);vociMostra()};box.append(n)}
- ids.forEach((i,k)=>{const n=box.children[k],v=V.cl.get(i),z=V.zitti.has(i);n.dataset.i=i;n.lastChild.textContent=nomeDi(i);n.className="voce"+(v.audio?" collegata":"")+(v.parla&&!z?" parla":"")+(z?" zitta":"");n.title=v.audio?(z?"Tocca per riascoltare":"Tocca per non sentire questo giocatore"):"Voce non ancora collegata"})
+ ids.forEach((i,k)=>{const n=box.children[k],v=V.cl.get(i),z=V.zitti.has(i);n.dataset.i=i;n.lastChild.textContent=nomeDi(i);n.className="voce"+(diretta(v)||riserva(v)?" collegata":"")+(v.parla&&!z?" parla":"")+(z?" zitta":"");n.title=diretta(v)||riserva(v)?(z?"Tocca per riascoltare":"Tocca per non sentire questo giocatore"):"Voce non ancora collegata"})
  const n=ids.length+":"+(L.modo&&L.dentro);if(n!==V.ult){V.ult=n;misura()}}
-setInterval(()=>{if(!V.cl.size)return;for(const v of V.cl.values()){const p=v.call&&v.call.peerConnection;if(!p||!v.audio){v.parla=false;continue}p.getStats().then(q=>{q.forEach(x=>{if(x.type==="inbound-rtp"&&(x.kind||x.mediaType)==="audio"&&x.totalSamplesDuration!=null){const dt=x.totalSamplesDuration-(v.sd||0),de=x.totalAudioEnergy-(v.se||0);v.sd=x.totalSamplesDuration;v.se=x.totalAudioEnergy;if(dt>0&&Math.sqrt(Math.max(0,de)/dt)>.008)v.quando=performance.now()}})}).catch(()=>{});v.parla=performance.now()-(v.quando||-1e9)<600}
+setInterval(()=>{if(!V.cl.size)return;for(const v of V.cl.values()){const p=v.call&&v.call.peerConnection;v.parla=performance.now()-(v.quando||-1e9)<600;if(!p||!v.audio)continue;p.getStats().then(q=>{q.forEach(x=>{if(x.type==="inbound-rtp"&&(x.kind||x.mediaType)==="audio"&&x.totalSamplesDuration!=null){const dt=x.totalSamplesDuration-(v.sd||0),de=x.totalAudioEnergy-(v.se||0);v.sd=x.totalSamplesDuration;v.se=x.totalAudioEnergy;if(dt>0&&Math.sqrt(Math.max(0,de)/dt)>.008)v.quando=performance.now()}})}).catch(()=>{})}
  if(V.an){const d=new Uint8Array(V.an.fftSize);V.an.getByteTimeDomainData(d);let q=0;for(const x of d)q=Math.max(q,Math.abs(x-128));V.livello=q/128}$("mic").style.boxShadow=V.mic&&V.livello>.04?"0 0 0 3px rgba(53,208,143,.45)":"";vociMostra()},250);
 /* ---------- avvio */
 function pronto(sav){mettiSav(sav||new Uint8Array(0));$("stato").textContent=sav?"Salvataggio pronto: scegli CONTINUA nel gioco.":"Nuova partita. Se hai già un salvataggio, caricalo qui.";$("gioca").disabled=false}

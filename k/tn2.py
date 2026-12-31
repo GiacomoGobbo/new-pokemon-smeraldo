@@ -10,7 +10,7 @@ def nuovo(rom,sav,j):
     importlib.reload(emu);x=emu.Emu(rom);f='k/n%d_%d.sav'%(os.getpid(),j);open(f,'wb').write(open(sav,'rb').read());x.L.e_sav(f.encode());x.L.e_reset();os.remove(so);return x
 class Rete:
     def __init__(s,n,rom='k/uni.gba',sav='k/episodio.sav',rit=6,savs=None):
-        s.e=[nuovo(rom,(savs or [sav]*n)[j],j) for j in range(n)];s.q=[];s.t=0;s.rit=rit;s.n=n;s.on=False;s.im=[];s.bytes=0;s.buf=[b'']*n
+        s.e=[nuovo(rom,(savs or [sav]*n)[j],j) for j in range(n)];s.q=[];s.t=0;s.rit=rit;s.n=n;s.on=False;s.im=[];s.bytes=0;s.buf=[b'']*n;s.deb={};s.kk={};s.sv={}
         for x in s.e:
             x.fr=0
             for i in range(70):
@@ -23,6 +23,34 @@ class Rete:
         s.on=True
         for j,x in enumerate(s.e):x.L.w8(Z_+5,j);x.L.w8(Z_+4,1)
     def passo(s,keys=None,n=1):
+        R=int(os.environ.get('RAFF','0'))
+        if not R or not s.on:return s.passo1(keys,n)
+        # a raffica: ogni copia va avanti a scatti (scheda in secondo piano, rete irregolare) e riceve tutto insieme
+        for _ in range(n):
+            s.t+=1
+            for j in range(s.n):
+                s.deb[j]=s.deb.get(j,0)+1;s.kk[j]=s.kk.get(j,0)|(keys or {}).get(j,0)
+                if s.t>=s.sv.get(j,0):
+                    d=s.deb[j];s.deb[j]=0;k=s.kk[j];s.kk[j]=0;s.sv[j]=s.t+random.choice([1,1,random.randint(1,R)])
+                    for i in range(d):s.consegna();s.e[j].run(1,k if d-i<=4 or i<4 else 0);s.raccogli(j)
+    def raccogli(s,j):
+        L=s.e[j].L
+        if not L.r8(Z_+4):return
+        w,r=L.r16(Z_+8),L.r16(Z_+10)
+        if w!=r:
+            b=bytes(L.r8(Z_+0x10+((r+i)&4095)) for i in range((w-r)&0xffff));L.w16(Z_+10,w)
+            for k in range(s.n):
+                if k!=j:s.q.append((s.t+s.rit+random.randrange(3),k,j,b))
+    def consegna(s):
+        rest=[];bloc=set()
+        for m in s.q:
+            t,k,j,b=m;L=s.e[k].L;w,r=L.r16(Z_+12),L.r16(Z_+14)
+            if t<=s.t and (k,j) not in bloc and L.r8(Z_+4) and 4096-((w-r)&0xffff)>len(b)+8:
+                for i,c in enumerate(b):L.w8(Z_+0x1010+((w+i)&4095),c)
+                L.w16(Z_+12,(w+len(b))&0xffff)
+            else:rest.append(m);bloc.add((k,j))
+        s.q=rest
+    def passo1(s,keys=None,n=1):
         for _ in range(n):
             s.t+=1
             for j,x in enumerate(s.e):

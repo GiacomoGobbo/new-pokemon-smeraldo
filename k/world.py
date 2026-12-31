@@ -78,6 +78,7 @@ for g,n in enumerate(GF):
             if fl==0x3f:fl=0
             if gx==96:ns=0x829146e
             elif gx==109 and fl in(0x54,0x80):ns=raw([op(0x6a),op(0x0f,('b',0),('w',T('Un enorme SNORLAX dorme e\nblocca la strada!¶Vuoi svegliarlo?'))),op(9,('b',5)),op(0x21,('h',0x800d),('h',0)),op(6,('b',1),('w',bye0)),op(0x68),op(0xa1,('h',143),('h',2)),op(0xc5),op(0xb6,('h',143),('b',60),('h',0)),op(0x29,('h',fm(fl))),op(0xb7),op(0x53,('h',i)),op(0x6c),op(2)])
+            elif k==(3,12) and i==1:ns=raw([op(0x6a),op(0x5a),op(0x0f,('b',0),('w',T('Ciao, sono BILL!\nBenvenuto a PRIMISOLA!¶Il SETTIPELAGO è pieno di POKéMON\nche non si vedono altrove.¶La nave ti porta da un\'isola\nall\'altra: esplorale tutte!'))),op(9,('b',4)),op(0x6c),op(2)])
             elif gx==97:ns=0x829157e
             elif gx==95:ns=CUT
             elif FERRY.get(k,(0,))[0]==i and k in FSCR:ns=FSCR[k]

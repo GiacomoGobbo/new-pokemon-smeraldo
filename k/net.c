@@ -30,6 +30,12 @@ static int vel(void){int v=V8(0x203f740);return v>1&&v<5?v:1;}
 #define UIT V8(0x203f6b1)
 #define SOLO (Z->nb&&Z->op==7&&Z->me==2)
 #define PREDA META              /* caccia: il Pokemon trovato nell'erba (100 byte), uguale per tutti */
+#define CACCIA (Z->nb&&Z->op==3)
+#define COPPIA (Z->nb&&Z->op==4)        /* due allenatori trovati lungo la strada, insieme a chi mi segue */
+#define RES V16(gSpecialVar_Result)
+#define SV4 V16(gSpecialVar_0x8004)
+#define SULPOSTO (CACCIA||COPPIA)
+#define TRN(id) ((u8*)TRAINERS+40*(id))
 #define INLOTTA (V32(gBattleTypeFlags)&0x20)
 void*memcpy(void*d,const void*s,unsigned n){u8*a=d;const u8*b=s;while(n--)*a++=*b++;return d;}
 void*memset(void*d,int c,unsigned n){u8*a=d;while(n--)*a++=c;return d;}
@@ -106,23 +112,36 @@ int h_DoesLinkPlayerCountMatchSaved(void){return Z->nb?1:o_DoesLinkPlayerCountMa
 /* squadre dei nemici: livello scelto da noi; nella caccia i due avversari sono Pokemon selvatici */
 void h_TrySetLinkBattleTowerEnemyPartyLevel(void){if(!Z->nb)o_TrySetLinkBattleTowerEnemyPartyLevel();}
 void h_BtlController_EmitDrawTrainerPic(u8 b){if(Z->nb&&Z->op==3&&(V8(gActiveBattler)&1))return;o_BtlController_EmitDrawTrainerPic(b);}
-void h_GetFrontierTrainerName(u8*d,u16 id){if(Z->nb&&Z->op==3)GetSpeciesName(d,Z->sp);else o_GetFrontierTrainerName(d,id);}
+static void nome_coppia(u8*d,u16 id){              /* nella schermata VS i nomi doppi ("GINA & MIA") si dividono */
+ u32 k=(u32)d-gLinkPlayers;u8*n=TRN(id)+4;int i,m=11;
+ if(k<140){m=7;if(Z->ta==Z->tb)for(i=0;i<10;i++)if(n[i]==0x2d&&i){if(k<84)m=i-(n[i-1]==0);else n+=i+1+(n[i+1]==0);break;}}
+ if(m>7&&k<140)m=7;cp(d,n,m);d[m]=255;}
+void h_GetFrontierTrainerName(u8*d,u16 id){if(Z->nb&&Z->op==3)GetSpeciesName(d,Z->sp);else if(COPPIA)nome_coppia(d,id);else o_GetFrontierTrainerName(d,id);}
+int h_GetFrontierTrainerFrontSpriteId(u16 id){return COPPIA?TRN(id)[3]:o_GetFrontierTrainerFrontSpriteId(id);}
+int h_GetFrontierOpponentClass(u16 id){return COPPIA?TRN(id)[1]:o_GetFrontierOpponentClass(id);}
 /* caccia: niente presentazione delle squadre, scritta VS veloce e, dopo la vittoria, niente allenatori che parlano */
-#define CACCIA (Z->nb&&Z->op==3)
 /* il menu dei Pokemon riconosce le squadre solo contro allenatori: nella caccia lo diciamo noi, altrimenti ai cambi l'ordine si rovina */
 int h_IsMultiBattle(void){u32 f=V32(gBattleTypeFlags);return (f&0x41)==0x41&&(f&8||CACCIA)&&(V8(gMain+0x439)&2)!=0;}
-void h_CB2_PreInitMultiBattle(void){if(CACCIA)SetMainCallback2(CB2_InitBattleInternal_a|1);else o_CB2_PreInitMultiBattle();}
-void h_InitLinkBattleVsScreen(u8 t){int i;for(i=0;i<(CACCIA?6:1)&&V8(gTasks+40*t+4);i++)o_InitLinkBattleVsScreen(t);}
-void h_HandleEndTurn_BattleWon(void){o_HandleEndTurn_BattleWon();if(CACCIA)V32(gBattlescriptCurrInstr)=FINE_LOTTA;}
+void h_CB2_PreInitMultiBattle(void){if(SULPOSTO)SetMainCallback2(CB2_InitBattleInternal_a|1);else o_CB2_PreInitMultiBattle();}
+void h_InitLinkBattleVsScreen(u8 t){int i;for(i=0;i<(SULPOSTO?6:1)&&V8(gTasks+40*t+4);i++)o_InitLinkBattleVsScreen(t);}
+void h_HandleEndTurn_BattleWon(void){o_HandleEndTurn_BattleWon();if(SULPOSTO)V32(gBattlescriptCurrInstr)=FINE_LOTTA;}
+void h_HandleEndTurn_BattleLost(void){o_HandleEndTurn_BattleLost();if(COPPIA)V32(gBattlescriptCurrInstr)=FINE_LOTTA;}
+/* Teletrasporto, Boato e Turbine chiudono la lotta senza dirlo agli altri giocatori: prima di uscire si manda anche a loro la fine */
+#define DETTO V8(0x203f6b3)
+void h_HandleEndTurn_FinishBattle(void){
+ int a=V8(gCurrentActionFuncId),o=V8(gBattleOutcome)&0x7f;
+ if(Z->nb&&!DETTO&&o>3&&(a==AZ_PROVA||a==AZ_FINITA)){DETTO=1;V8(gCurrentActionFuncId)=0;V32(gBattlescriptCurrInstr)=FINE_LOTTA;}
+ o_HandleEndTurn_FinishBattle();}
 /* sfondo del luogo in cui ci si trova, non quello delle lotte via cavo */
-void h_DrawMainBattleBackground(void){u32 f=V32(gBattleTypeFlags);if(CACCIA)V32(gBattleTypeFlags)=f&~0x102;o_DrawMainBattleBackground();V32(gBattleTypeFlags)=f;}
-int h_LoadChosenBattleElement(u8 k){int r;u32 f=V32(gBattleTypeFlags);if(CACCIA)V32(gBattleTypeFlags)=f&~0x102;r=o_LoadChosenBattleElement(k);V32(gBattleTypeFlags)=f;return r;}
+void h_DrawMainBattleBackground(void){u32 f=V32(gBattleTypeFlags);if(SULPOSTO)V32(gBattleTypeFlags)=f&~0x102;o_DrawMainBattleBackground();V32(gBattleTypeFlags)=f;}
+int h_LoadChosenBattleElement(u8 k){int r;u32 f=V32(gBattleTypeFlags);if(SULPOSTO)V32(gBattleTypeFlags)=f&~0x102;r=o_LoadChosenBattleElement(k);V32(gBattleTypeFlags)=f;return r;}
 static void reset_link(void){int i;Z->closing=Z->sby=0;Z->cdone=Z->sdone=0;Z->pendn=0;Z->stall=0;for(i=0;i<4;i++){Z->p[i].cl=Z->p[i].st=0;V8(gBlockReceivedStatus+i)=0;}UI=0;V32(gLinkCallback)=0;}
 static void stop_nb(void){Z->nb=0;Z->armed=0;reset_link();V8(gReceivedRemoteLinkPlayers)=0;V32(gLinkStatus)=0;}
 /* l'amico si e' scollegato a meta' lotta: si torna alla mappa */
 static void abort_nb(void){
  u32 c=V32(gMain+4)&~1;
  {u8 b[4];cp(b,&Z->pid,4);put(HALT,b,4);}         /* chi era in pausa (telefono bloccato) lo scopre quando riprende */
+ if(COPPIA&&!Z->me){stop_nb();if(Z->party){Z->party=0;LoadPlayerParty();}V32(gBattleTypeFlags)=0;ScriptContext_SetupScript(S_INTER);}   /* era partita dal dialogo dell'allenatore, che ci sfidera' di nuovo */
  stop_nb();Z->lost=1;
  if(c!=CB2_Overworld_a){
   V32(gMain+0xc)=0;V8(gMain+0x439)&=~2;if(V32(gPreBattleCallback1))V32(gMain)=V32(gPreBattleCallback1);
@@ -138,9 +157,21 @@ static int annullata(void){
   if(Z->in[(r+3)&(RN-1)]==HALT&&l==8&&insess(Z->in[(r+2)&(RN-1)]&3)>=0){for(i=0;i<4;i++)v|=(u32)Z->in[(r+4+i)&(RN-1)]<<(8*i);if(v==*(u32*)&Z->pid)return 1;}
   r+=l;}
  return 0;}
+/* Chi non comanda la lotta esegue un ordine solo finche' e' acceso il bit del primo giocatore, che si spegne appena quello conferma.
+   Se la conferma arriva in anticipo (pacchetti in gruppo) l'ordine resterebbe a meta' per sempre: lo si tiene acceso fino alla nostra. */
+#define RIPRESI V8(0x203f6b4)
+static void riprendi(void){
+ int b;u32 f=V32(gBattleControllerExecFlags);
+ if(!Z->me||!INLOTTA){RIPRESI=0;return;}
+ for(b=0;b<4;b++){
+  int mio=f>>(4*Z->me+b)&1,m=1<<b;u32 c=V32(gBattlerControllerFuncs+4*b)&~1;
+  if(RIPRESI&m){if(!mio){f&=~m;RIPRESI&=~m;}}
+  else if(mio&&!(f&m)&&V8(gBattleBufferA+0x200*b)<56&&(c==PlayerBufferRunCommand_a||c==LinkOpponentBufferRunCommand_a||c==LinkPartnerBufferRunCommand_a)){if(SOLO&&(b&1))FERMI|=m;else{f|=m;RIPRESI|=m;}}}   /* chi e' solo ha gia' il suo rinvio: vedi smista */
+ V32(gBattleControllerExecFlags)=f;}
 static void link_tick(void){
  int i,ok;
  for(i=0;i<Z->n;i++)if(i!=Z->me&&!Z->p[Z->peer[i]].on){abort_nb();return;}
+ riprendi();
  V32(gLinkStatus)=0x40|(Z->op==7?4:Z->n)<<2|(Z->me==0)<<5;
  if(Z->op==3)V32(gBattleTypeFlags)&=~8;
  if(SOLO)ui_tick();
@@ -311,8 +342,6 @@ ScriptContext_SetupScript(S_VIA);LockPlayerFieldControls();return;}
  }else if(Z->magic==0x324b4e4c&&Z->ini){int i;for(i=0;i<4;i++){int k=ghost(i);if(k>=0)RemoveObjectEvent(OE(k));}Z->ini=Z->conn;}
  o_DoCB1_Overworld(nk,hk);}
 /* ---------- funzioni chiamate dagli script */
-#define RES V16(gSpecialVar_Result)
-#define SV4 V16(gSpecialVar_0x8004)
 static void nome(int i){cp((void*)gStringVar1,Z->p[i&3].lp+8,8);V8(gStringVar1+7)=255;}
 static int maxlv(void){int i,b=5;for(i=0;i<V8(gPlayerPartyCount);i++){int l=GetMonData((void*)(gPlayerParty+100*i),56,0);if(l>b)b=l;}return b;}
 void n_nome(void){nome(Z->talk);RES=Z->p[Z->talk&3].lead==ME?1:0;}
@@ -366,6 +395,48 @@ static int caccia(void){
   put(START,b,118);}
  Z->me=0;reset_link();Z->armed=1;ScriptContext_SetupScript(S_VIA);LockPlayerFieldControls();return 1;}
 void h_BattleSetup_StartWildBattle(void){if(caccia())return;if(FlagGet(0x88c))DoSafariBattle();else DoStandardWildBattle();}
+/* ---------- coppia di allenatori: chi guida e chi lo segue lottano insieme */
+static int compagno(void){
+ int i;struct E*l=&Z->last;
+ if(Z->magic!=0x324b4e4c||!Z->conn||!Z->ini||Z->nb||Z->armed||Z->lead<4||Z->rq_from<4||InTrainerHillChallenge()||CurrentBattlePyramidLocation())return -1;
+ for(i=0;i<4;i++)if(peerok(i)&&Z->p[i].lead==ME&&Z->p[i].gen&&Z->p[i].at.g==l->g&&Z->p[i].at.m==l->m)return i;
+ return -1;}
+static void tipo_solo(void){V32(gBattleTypeFlags)=Z->ta==Z->tb?8:0x8009;}
+/* squadre vere degli allenatori; se la coppia e' un allenatore solo (per esempio le gemelle) i suoi Pokemon si dividono in due meta' */
+static void squadre(void){
+ u8 t[100];u8*e=(u8*)gEnemyParty;static const u8 g[]={1,2,4,3};int i;
+ tipo_solo();CreateNPCTrainerParty(e,Z->ta,0);
+ if(Z->ta!=Z->tb)CreateNPCTrainerParty(e+300,Z->tb,0);
+ else{cp(t,e+100,100);for(i=0;i<3;i++)cp(e+100*g[i],e+100*g[i+1],100);cp(e+300,t,100);}}
+/* esperienza: nelle lotte collegate il gioco non la da'. Si aggiunge dopo, fermandosi un punto prima del livello nuovo,
+   cosi' mosse ed evoluzioni arrivano normalmente alla lotta successiva */
+static void premio(const u32*pid,int vivi_,u32 tot){
+ int i,j;static const u8 uno=1;
+ for(i=0;i<V8(gPlayerPartyCount);i++){u8*q=(u8*)(gPlayerParty+100*i);int s=GetMonData(q,65,0),l=GetMonData(q,56,0);
+  for(j=0;j<6;j++)if(pid[j]&&pid[j]==*(u32*)q)break;
+  if(j<6&&s&&s!=412&&l<100){u32 x=GetMonData(q,25,0),mx=V32(EXPT+404*V8(SPECIE+28*s+19)+4*(l+1))-1,n=x+tot/vivi_;if(n>mx)n=mx;if(n>x)SetMonData(q,25,&n);}}
+ tipo_solo();V32(gBattleStruct)=(u32)&uno-MOLT;
+ i=GetTrainerMoneyToGive(Z->ta);if(Z->ta!=Z->tb)i+=GetTrainerMoneyToGive(Z->tb);else i*=2;
+ V32(gBattleStruct)=0;V32(gBattleTypeFlags)=0;AddMoney(SB1()+0x490,i);}
+void n_via(void);void n_fine(void);
+static void cb_coppia(void){                      /* finita: riprende il percorso normale dopo una lotta con allenatori */
+ int o;n_fine();o=V8(gBattleOutcome)&0x7f;
+ V16(gTrainerBattleOpponent_A)=Z->ta;V16(gTrainerBattleOpponent_B)=Z->ta==Z->tb?0:Z->tb;tipo_solo();
+ V8(gBattleOutcome)=o==1?1:2;CB2_EndTrainerBattle();}
+static void t_coppia(u8 id){
+ if(!IsBattleTransitionDone())return;
+ DestroyTask(id);
+ if(Z->p[Z->peer[1]].on){n_via();V32(gMain+8)=(u32)cb_coppia|1;return;}
+ Z->armed=0;tipo_solo();CleanupOverworldWindowsAndTilemaps();V32(gMain+8)=CB2_EndTrainerBattle_a|1;SetMainCallback2(CB2_InitBattle_a|1);}
+void h_BattleSetup_StartTrainerBattle(void){
+ int i,due=V8(gNoOfApproachingTrainers)==2,a=V16(gTrainerBattleOpponent_A);u8 b[18];
+ if(a==1024||(!due&&!TRN(a)[24])||(i=compagno())<0){o_BattleSetup_StartTrainerBattle();return;}
+ V8(sNoOfPossibleTrainerRetScripts)=V8(gNoOfApproachingTrainers);V8(gNoOfApproachingTrainers)=0;V8(sShouldCheckTrainerBScript)=0;V8(gWhichTrainerToFaceAfterBattle)=0;
+ Z->op=4;Z->n=2;Z->me=0;Z->peer[0]=ME;Z->peer[1]=i;Z->ta=a;Z->tb=due?V16(gTrainerBattleOpponent_B):a;Z->sp=0;Z->lv=maxlv();Z->pid=Random()|Random()<<16;
+ zr(b,18);b[0]=4;b[1]=2;cp(b+2,Z->peer,4);cp(b+6,&Z->ta,2);cp(b+8,&Z->tb,2);b[12]=Z->lv;cp(b+14,&Z->pid,4);
+ reset_link();Z->armed=1;put(START,b,18);
+ tipo_solo();PlayBattleBGM();BattleTransition_StartOnField(GetTrainerBattleTransition());CreateTask(t_coppia,1);ScriptContext_Stop();}
+void h_HasEnoughMonsForDoubleBattle(void){RES=compagno()>=0?0:GetMonsStateToDoubles();}
 void n_tipo(void){                                /* 1 = da solo contro il Pokemon trovato dal capogruppo */
  RES=0;if(Z->op==3&&Z->n==1){Z->armed=0;ZeroEnemyPartyMons();cp((void*)gEnemyParty,PREDA,100);RES=1;}}
 void n_armato(void){RES=Z->armed?1:++Z->ask_t>900*vel()?2:0;}
@@ -384,22 +455,31 @@ void n_via(void){
   for(i=0;i<V8(gPlayerPartyCount);i++){u8*q=(u8*)(gPlayerParty+100*i);int s=GetMonData(q,65,0);if(!s||s==412)continue;if(k++&1){if(c<3)cp(META+100*c++,q,100);}else if(a<3)V8(gSelectedOrderFromParty+a++)=i+1;}
   while(a<4)V8(gSelectedOrderFromParty+a++)=0;
   ReducePlayerPartyToSelectedMons();}
- else if(Z->op==2||Z->op==3||Z->op==6||Z->op==7){
+ else if(Z->op==2||Z->op==3||Z->op==4||Z->op==6||Z->op==7){
   f|=1|64;
   for(i=j=0;i<V8(gPlayerPartyCount)&&j<3;i++){u8*q=(u8*)(gPlayerParty+100*i);int s=GetMonData(q,65,0);if(s&&s!=412)V8(gSelectedOrderFromParty+j++)=i+1;}
   while(j<4)V8(gSelectedOrderFromParty+j++)=0;
   ReducePlayerPartyToSelectedMons();}
- if(Z->op==2||Z->op==3){
+ DETTO=RIPRESI=0;
+ if(Z->op==2||Z->op==3||Z->op==4){
   f|=256|1<<23;                                  /* 1<<23: due avversari del computer, ognuno con la sua meta' di squadra; senza, si cercano sostituti nella meta' sbagliata */
   V16(gTrainerBattleOpponent_A)=Z->ta;V16(gTrainerBattleOpponent_B)=Z->tb;ZeroEnemyPartyMons();
   if(Z->op==3){f&=~8;for(i=0;i<2;i++)cp((void*)(gEnemyParty+300*i),PREDA,100);}
+  else if(Z->op==4)squadre();
   else{u32 r=Z->pid;int nf=sizeof(FORTI)/2,a=(r>>4)%nf;for(i=0;i<6;i++){a=(a+1+(r>>(i*4)&3)+4*(i&1))%nf;r=r*1103515245u+12345;CreateMon((void*)(gEnemyParty+100*i),FORTI[a],Z->lv,20,1,r,0,0);}}}
  V32(gBattleTypeFlags)=f;V8(gReceivedRemoteLinkPlayers)=1;V8(gWirelessCommType)=0;V8(gLinkType)=0x11;V8(gLinkType+1)=0x22;
- PlayBattleBGM();CleanupOverworldWindowsAndTilemaps();
+ if(!COPPIA||Z->me)PlayBattleBGM();
+ CleanupOverworldWindowsAndTilemaps();
  V32(gMain+8)=CB2_ReturnToFieldContinueScriptPlayMapMusic_a|1;SetMainCallback2(CB2_InitBattle_a|1);}
 void n_fine(void){                                /* 1 vinto 2 perso 3 pari 4 interrotta; SV4 = tipo */
- int w=V8(gBattleOutcome),o=w&0x7f;stop_nb();if(Z->party){Z->party=0;LoadPlayerParty();}
- V32(gBattleTypeFlags)=0;RES=Z->lost?4:Z->op==3&&(w&0x80)?5:o>3?2:o;SV4=Z->op;Z->warped=1;}
+ int w=V8(gBattleOutcome),o=w&0x7f,i,v=0;u32 pid[6],tot=0;
+ if(Z->op==4)for(i=0;i<6;i++){u8*q=(u8*)(gPlayerParty+100*i),*e=(u8*)(gEnemyParty+100*i);int s=GetMonData(e,11,0);
+  pid[i]=GetMonData(q,11,0)&&GetMonData(q,57,0)?*(u32*)q:0;if(s)tot+=V8(SPECIE+28*s+9)*GetMonData(e,56,0)*3/28;}   /* x1,5 come contro gli allenatori, /7, a meta' fra i due giocatori */
+ stop_nb();if(Z->party){Z->party=0;LoadPlayerParty();}
+ V32(gBattleTypeFlags)=0;
+ if(Z->op==4&&!Z->lost&&o==1){int j;for(i=0;i<V8(gPlayerPartyCount);i++)for(j=0;j<6;j++)if(pid[j]&&pid[j]==*(u32*)(gPlayerParty+100*i))v++;if(v)premio(pid,v,tot);}
+ Z->warped=1;if(Z->op==4&&!Z->me)return;
+ RES=Z->lost?4:Z->op==3&&((w&0x80)||o>3)?5:o>3?2:o;SV4=Z->op;}
 void n_preda(void){                               /* fase di cattura: lo stesso Pokemon, indebolito */
  u16 h;ZeroEnemyPartyMons();cp((void*)gEnemyParty,PREDA,100);h=GetMonData((void*)gEnemyParty,58,0)/4;if(!h)h=1;SetMonData((void*)gEnemyParty,57,&h);GetSpeciesName((void*)gStringVar1,Z->sp);}
 

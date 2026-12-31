@@ -30,8 +30,9 @@ The game itself, and the web page around it, are in Italian.
 - Lobbies for up to 4 players, joined with a six-letter code
 - See each other on the map, and talk through voice chat
 - Battles: 1 vs 1, doubles, 2 vs 1, 2 vs 2, or teaming up against two trainers
+- Walking in line as a pair? Trainers who want a double battle now fight both of you together
 - Hunt together: one player leads through the tall grass, the others follow in line and join the battle
-- If a direct connection between two networks fails, the lobby falls back to an encrypted relay
+- If a direct connection between two networks fails, the lobby falls back to an encrypted relay, voice included
 
 ### Faster to play
 
@@ -62,7 +63,7 @@ The game itself, and the web page around it, are in Italian.
 | `k/salva.py` | fast saving and battle fixes |
 | `web/pagina.html`, `web/w.c`, `web/mk.sh`, `web/mkh.py` | browser page |
 | `amici.lua` | online play with mGBA on a computer |
-| `k/do.py`, `k/tut.py`, `k/tn*.py`, `k/rg.py`, `web/*.js` | automated tests |
+| `k/do.py`, `k/tut.py`, `k/tn*.py`, `k/nav.py`, `k/rg.py`, `web/*.js` | automated tests |
 
 Code comments and most file names are in Italian.
 

@@ -154,7 +154,64 @@ def lascia():
     for _ in range(6):premi(1,A,60)
     r.foto('1 smette');r.passo(n=300);print('il giocatore 2 ha smesso:',r.pos(1),lead(1),'bloccato',r.e[1].L.r8(CTL))
     a=r.pos(1);r.passo({1:L_},30);r.passo(n=30);b=r.pos(1);print('si muove da solo',a,b)
+# coppia di allenatori: chi segue combatte insieme. CC=gemelle|due|kanto  EV=perde|cade|cade0|uno (EV=uno: un solo Pokemon a testa)
+def fl(j,f):L=r.e[j].L;return L.r8(L.r32(0x3005d8c)+0x1270+(f>>3))>>(f&7)&1
+def coppia():
+    EV=os.environ.get('EV','');CC=os.environ.get('CC','gemelle');PP=0x20244ec;L=r.e[0].L;BM=0x2024084;Q=[0,1]
+    for j in Q:
+        LL=r.e[j].L
+        for i in range(600):LL.w8(PP+i,0)
+        LL.w8(0x20244e9,0)
+        for i in range(1 if EV=='uno' else 3):SC(j,b'\x79'+H([277,130,65][i]+j)+bytes([25])+bytes(11)+b'\x02')
+    A_,B_=dict(gemelle=(483,0),due=(114,615),kanto=(0x2000+121,0x2000+130)).get(CC,(271,0))
+    den=lambda j:sum(r.e[j].L.r32(r.e[j].L.r32(0x3005d8c)+0x490+0*k)^r.e[j].L.r32(r.e[j].L.r32(0x3005d90)+0xac) for k in(0,))
+    esp=lambda j:[(r.e[j].L.r8(PP+100*i+0x54),r.e[j].L.r16(PP+100*i+0x56)) for i in range(r.e[j].L.r8(0x20244e9))]
+    pers=lambda j:[r.e[j].L.r32(PP+100*i) for i in range(r.e[j].L.r8(0x20244e9))]
+    d0=[den(j) for j in Q];e0=[esp(j) for j in Q];p0=[pers(j) for j in Q];raw0=[bytes(r.e[j].L.r8(PP+i) for i in range(300)) for j in Q]
+    if CC=='gemelle':pianta(0,19,int(os.environ.get('GX','28')),18);va(U_,1);va(U_,1,60)
+    else:
+        pianta(0,9,10,14);va(L_,2);L.w8(0x30060a8,0 if CC=='palestra' else 2);L.w16(0x2038bca,A_);L.w16(0x2038bcc,B_);r.script(0,b'\x69\x5d\x6b\x02')
+    if EV=='uno':premi(0,A,30)
+    os.environ['RAFF']=os.environ.get('RAF2','0')
+    r.foto('incontro');vis=set();k=0;perso=0;tipi=set()
+    ult=None;tu=r.t
+    while k<26000 and time.time()-T0<float(os.environ.get('TM','85')):
+        ks={}
+        if k%20==0:
+            for j in Q:
+                c=cb(j);x=r.e[j].L
+                if c==0x81afcb8:
+                    q=[i for i in range(6) if x.r16(PP+100*i+0x56)] or [0];f=k//20%6
+                    if f==1:x.w8(0x203cec8+9,q[(k//120+j)%len(q)])
+                    ks[j]=(2,0,2,A,A,A)[f]
+                elif inbat(r.e[j]) or x.r8(CTL):ks[j]=A
+        r.passo(ks,3 if ks else 1);k+=3 if ks else 1
+        if k%20:pass
+        for j in Q:
+            x=r.e[j].L
+            if x.r8(Z_+0x23b6):vis.add(j);tipi.add((j,x.r8(Z_+0x23b6+3),hex(x.r32(0x2022fec))))
+        if L.r8(0x2022fec)&4 and inbat(r.e[0]) and k>900 and vis=={0,1}:
+            for q in range(4):
+                a=BM+0x58*q
+                if L.r16(a+0x2c):[(L.w16(a+12+2*z,(150 if q%2==0 else 129) if EV=='perde' else 57),L.w8(a+0x24+z,20)) for z in range(4)]
+                if (q&1)==(0 if EV=='perde' else 1) and L.r16(a+0x28)>3:L.w16(a+0x28,2)
+        if EV.startswith('cade') and not perso and (vis=={0,1} and k>(1500 if EV=='cade' else 0) if EV=='cade' else L.r8(Z_+0x23b6+0x23+0) if 0 else (len(vis)==0 and k>int(os.environ.get('KC','60')) if EV=='cade0' else 0)):
+            perso=k;r.on=False;print('cade a',k,'in lotta',sorted(vis))
+            for j in Q:r.e[j].L.w8(Z_+4,0)
+        if k in(300,303,600,601,900,901,902,1200,1201,1202,1203,1800,1801,1802,1803,2600,2601,2602,2603) and len(r.im)<14 and (len(r.im)<3 or k%300<4):r.foto('%d'%k)
+        st=[hex(cb(j)) for j in Q]
+        if vis or perso:
+            if all(cb(j)==OW and not r.e[j].L.r8(CTL) for j in Q):
+                fin=locals().get('fin',0)+1
+                if fin>120:break
+            else:fin=0
+    r.foto('fine')
+    if k>=26000 or time.time()-T0>float(os.environ.get('TM','85')):
+        for j in Q:x=r.e[j].L;print('   fermo?',j,'scr',hex(x.r32(0x2024214)),'exec',hex(x.r32(0x2024068)),'mf',hex(x.r32(0x3005d04)),'ctrl',[hex(x.r32(0x3005d60+4*q)) for q in range(4)],'bufA',[x.r8(0x2023064+0x200*q) for q in range(4)],'mons',[(x.r16(BM+88*q),x.r16(BM+88*q+0x28),[x.r16(BM+88*q+12+2*z) for z in range(4)],[x.r8(BM+88*q+0x24+z) for z in range(4)]) for q in range(4)])
+    r.passo(n=200)
+    print(CC,EV,'fotogrammi',k,'lottano',sorted(vis),'tipi',sorted(tipi),'cb',[hex(cb(j)) for j in Q],'bloccati',[r.e[j].L.r8(CTL) for j in Q])
+    print('  battuti: capo',fl(0,0x500+A_) if A_<0x2000 else 'k','%s'%(fl(0,0x500+B_) if 0<B_<0x2000 else '-'),'compagno',fl(1,0x500+A_) if A_<0x2000 else 'k','| soldi',d0,'->',[den(j) for j in Q],'| liv/ps',e0,'->',[esp(j) for j in Q],'| stessa squadra',[pers(j)==p0[j] for j in Q],'esperienza cambiata',[bytes(r.e[j].L.r8(PP+i) for i in range(300))!=raw0[j] for j in Q],'segue',lead(1),'pos',[r.pos(j) for j in Q])
 for p in P:
     try:globals()[p]()
     except AssertionError as e:print('ERR',p,'pos',e);r.foto('err')
-r.salva('nav_%s.png'%P[0],2);print('%.0fs'%(time.time()-T0))
+r.salva('nav_%s%s%s.png'%(P[0],os.environ.get('CC',''),os.environ.get('EV','')),2);print('%.0fs'%(time.time()-T0))

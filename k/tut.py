@@ -33,12 +33,17 @@ def tasti(j,k):
         if f==1:L.w8(0x203cec8+9,q[(k//126+j)%len(q)])
         return {0:2,2:0,3:A,5:A,6:A}.get(f,0) if f else 2
     if inbat(r.e[j]):
+        if G('MOSSA',0)!='0' and k>1000 and L.r8(0x2022fec)&4:      # tutti (o solo i nemici) usano questa mossa
+            for b in range(4):
+                if L.r16(BM+0x58*b+0x2c) and (G('CHI','tutti')=='tutti' or b&1):
+                    for z in range(4):L.w16(BM+0x58*b+12+2*z,int(G('MOSSA',0)));L.w8(BM+0x58*b+0x24+z,20)
         for b in range(4):
             L.w8(0x20244ac+b,rg.choices((0,1,2,3),(90,3,6,float(G('FUGA',1))))[0]);L.w8(0x20244b0+b,rg.randrange(4)) if rg.random()<.5 else 0
         return rg.choice([A]*9+[D_,L_,2,8])
     if c==OW:return 2 if b8(j,CTL) else 0
     return rg.choice([A,A,A,2,8,D_])
 def segui_lotta(n0):
+    os.environ['RAFF']=G('RAF2',G('RAFF','0'))      # RAF2: a raffica solo in lotta (nei menu il robot sbaglierebbe voce)
     vv={};ult=r.t;k=0;ks={};fin=0;vis=set();q0=r.t;ev=rg.randint(300,3500) if EV else 0;hanno=set()
     while time.time()-T0<TM+15:
         if k%18==0:ks={j:tasti(j,k) for j in VIVI}
@@ -66,7 +71,10 @@ def segui_lotta(n0):
         if k%10==0:
             v=[stato(j) for j in VIVI]
             if v!=vv:vv=v;ult=r.t
-            elif r.t-ult>3500:err('BLOCCO cb %s nb %s'%([hex(cb(j)) for j in JJ],[nb(j) for j in JJ]));return False
+            elif r.t-ult>3500:
+                for j in JJ:
+                    x=r.e[j].L;print('   fermo',j,'me',b8(j,Z_+0x23b8),'scr',hex(x.r32(0x2024214)),'exec',hex(x.r32(0x2024068)),'mf',hex(x.r32(0x3005d04)),'tipo',hex(x.r32(0x2022fec)),'ctrl',[hex(x.r32(0x3005d60+4*q)) for q in range(4)],'bufA',[x.r8(0x2023064+0x200*q) for q in range(4)],'bufB',[x.r8(0x2023864+0x200*q) for q in range(4)],'UI..',[x.r8(0x203f6b0+q) for q in range(5)],'anelli',[x.r16(Z_+8+2*q) for q in range(4)],'brs',[x.r8(0x300307c+q) for q in range(4)],'cl/sb',[b8(j,Z_+0x23be+q) for q in range(4)],'pend',x.r16(Z_+0x23b4),'azioni',[x.r8(0x2024274+q) for q in range(4)],'comm',[x.r8(0x2024332+q) for q in range(8)],'coda',len([m for m in r.q if m[1]==j]))
+                err('BLOCCO cb %s nb %s'%([hex(cb(j)) for j in JJ],[nb(j) for j in JJ]));return False
         if all(cb(j)==OW and not b8(j,CTL) and not nb(j) for j in VIVI):
             fin+=1
             if fin>150:return k
@@ -113,6 +121,7 @@ while time.time()-T0<TM and not male:
             for j in range(1,N):premi(j,A,12)
         if not all(nb(j) for j in JJ):err('lotta non partita %s'%[nb(j) for j in JJ]);break
     r.im=r.im[-6:];gi+=1;k=segui_lotta(gi)
+    if G('RAF2',''):os.environ['RAFF']='0'
     if k:esiti.append((k,[b8(j,OUT) for j in JJ]));controlla('dopo %d'%gi,pr)
     if not k:break
     if EV in('cade','esce') :
