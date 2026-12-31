@@ -219,7 +219,9 @@ static void recv(void){
  }}
 int h_HandleLinkConnection(void){
  int i;
- if(Z->magic!=0x324b4e4c){zr((void*)Z,sizeof(struct N));Z->magic=0x324b4e4c;Z->ver=1;Z->lead=Z->rq_from=Z->ask_to=255;Z->last.x=-999;}
+ if(Z->magic!=0x324b4e4c){zr((void*)Z,sizeof(struct N));Z->magic=0x324b4e4c;Z->ver=1;Z->lead=Z->rq_from=Z->ask_to=255;Z->last.x=-999;
+  /* testi $1 $2 $3 mai preparati: senza un fine testo una scritta puo' sfondare la memoria e bloccare tutto */
+  for(i=0;i<3;i++)if(!V8(0x2021cc4+256*i)&&!V8(0x2021cc4+256*i+255))V8(0x2021cc4+256*i)=255;}
  if(!SB1()||!field()&&!Z->ini)goto fine;
  if(Z->conn){
   if(field())Z->ini=1;

@@ -67,6 +67,16 @@ def elevator(k):
     return raw([op(0x69),op(5,('w',nx))])
 exec(open('stanze.py').read())
 groups=[];HDR={};nob=0;drop=[]
+# servizi: a Kanto le routine di Rosso Fuoco non ci sono, si usano gli stessi personaggi di Hoenn (la Pensione e' in comune)
+SERV={((8,4),1):0x8209565,((11,9),1):0x821e7dd,((33,1),1):0x8201008,((3,15),1):0x829284b,((35,0),1):0x8292944,((17,0),1):0x8292944}
+# proprietario della Torre Allenatori: il premio non veniva mai preparato e il gioco si bloccava
+_fine=raw([op(0x6c),op(2)])
+_gia=raw(msg('La brezza carezzevole...\nTorna quando vuoi!')+[op(5,('w',_fine))])
+_pieno=raw(msg('La tua BORSA è piena!\nTorna a prenderlo più tardi.')+[op(5,('w',_fine))])
+PADRONE=raw([op(0x6a),op(0x5a),op(0x2b,('h',0x28c8)),op(6,('b',1),('w',_gia))]+msg('Sono il proprietario della\nTORRE ALLENATORI.¶Il tuo stile di lotta è perfetto\ncome il cielo quassù...¶Ecco, questo è per te.')+[op(0x1a,('h',0x8000),('h',197)),op(0x1a,('h',0x8001),('h',1)),op(9,('b',0)),op(0x21,('h',0x800d),('h',0)),op(6,('b',1),('w',_pieno)),op(0x29,('h',0x28c8)),op(5,('w',_gia))])
+for f_ in range(2,10):SERV[(2,f_),1]=PADRONE
+# l'uomo delle medaglie: l'elenco non esiste e il discorso ripartiva all'infinito
+SERV[(7,0),1]=raw([op(0x6a),op(0x5a)]+[q for t in (0x819070f,0x81907de,0x8190840,0x81908d9,0x819093c,0x81909d4,0x8190a35,0x8190ad4,0x8190b53,0x81907c0) for q in(op(0x0f,('b',0),('w',text(t))),op(9,('b',4)))]+[op(0x6c),op(2)])
 for g,n in enumerate(GF):
     row=[]
     for m in range(n):
@@ -84,6 +94,7 @@ for g,n in enumerate(GF):
             elif FERRY.get(k,(0,))[0]==i and k in FSCR:ns=FSCR[k]
             elif has(s,lambda q:q[1]==0x25 and q[3][0]==0) and 3 in ms(k) and has(ms(k)[3],lambda q:q[1]==0x9f) and gx==64:ns=nurse(i);NURSES.append(k)
             elif k==(1,79) and i==1:ns=CAMPIONE
+            elif (k,i) in SERV:ns=SERV[k,i]
             else:ns=script(s)
             f2=fl if fl==0 else fm(fl)
             b=bytearray(F.b(o,24));b[1]=GM[gx];b[2]=0;b[9]=2 if b[9]==0x50 else b[9]     # 0x50: "passeggia piano" a Kanto, "marcia sul posto" a Hoenn

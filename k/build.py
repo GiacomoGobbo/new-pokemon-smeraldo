@@ -51,7 +51,7 @@ def move(a):
 # ================= script
 heal=[struct.unpack_from('<bbhh',F.d,0x3e5e40+8*k) for k in range(20)];print('cure',heal)
 NAT={}      # routine native
-SP={0:0,0xb4:0xb7,0x9e:0xa1,0xfc:0xff,0xfd:0x100,0xfe:0x101,0xff:0x102,0x9f:0xa2}
+SP={0x18d:0x1dd,0:0,0xb4:0xb7,0x9e:0xa1,0xfc:0xff,0xfd:0x100,0xfe:0x101,0xff:0x102,0x9f:0xa2}
 TRD=set()
 for k,h in G.items():
     for o in ev(F,h)[0]:
@@ -71,6 +71,7 @@ def tr(q,prev):
         s=v[0]
         if s==0x187:return [op(0x16,('h',0x800d),('h',0))]
         if s==0x138:return [op(0xb7)]
+        if s==0xa5:return [op(0x85,('b',0),('w',T('BLU')))]     # club dei fan: il nome dell'idolo
         return [op(0x25,('h',SP[s]))] if s in SP else []
     if c==0x26:
         return [op(0x26,('h',M(v[0])),('h',SP[v[1]]))] if v[1] in SP else [op(0x16,('h',M(v[0])),('h',0))]
