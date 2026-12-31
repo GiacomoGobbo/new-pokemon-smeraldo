@@ -63,7 +63,7 @@ The game itself, and the web page around it, are in Italian.
 | `k/salva.py` | fast saving and battle fixes |
 | `web/pagina.html`, `web/w.c`, `web/mk.sh`, `web/mkh.py` | browser page |
 | `amici.lua` | online play with mGBA on a computer |
-| `k/do.py`, `k/tut.py`, `k/tn*.py`, `k/nav.py`, `k/rg.py`, `web/*.js` | automated tests |
+| `k/do.py`, `k/tut.py`, `k/tn*.py`, `k/nav.py`, `k/cop.py`, `k/rg.py`, `web/*.js` | automated tests |
 
 Code comments and most file names are in Italian.
 

@@ -477,7 +477,7 @@ void n_fine(void){                                /* 1 vinto 2 perso 3 pari 4 in
   pid[i]=GetMonData(q,11,0)&&GetMonData(q,57,0)?*(u32*)q:0;if(s)tot+=V8(SPECIE+28*s+9)*GetMonData(e,56,0)*3/28;}   /* x1,5 come contro gli allenatori, /7, a meta' fra i due giocatori */
  stop_nb();if(Z->party){Z->party=0;LoadPlayerParty();}
  V32(gBattleTypeFlags)=0;
- if(Z->op==4&&!Z->lost&&o==1){int j;for(i=0;i<V8(gPlayerPartyCount);i++)for(j=0;j<6;j++)if(pid[j]&&pid[j]==*(u32*)(gPlayerParty+100*i))v++;if(v)premio(pid,v,tot);}
+ if(Z->op==4&&!Z->lost&&o==1){int j;for(i=0;i<V8(gPlayerPartyCount);i++)for(j=0;j<6;j++)if(pid[j]&&pid[j]==*(u32*)(gPlayerParty+100*i))v++;premio(pid,v,tot);}   /* i soldi anche a chi ha tutti i Pokemon esausti */
  Z->warped=1;if(Z->op==4&&!Z->me)return;
  RES=Z->lost?4:Z->op==3&&((w&0x80)||o>3)?5:o>3?2:o;SV4=Z->op;}
 void n_preda(void){                               /* fase di cattura: lo stesso Pokemon, indebolito */

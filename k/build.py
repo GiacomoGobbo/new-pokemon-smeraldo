@@ -230,6 +230,12 @@ def gfx(i):
 tab=[E.u32(EG+4*i) for i in range(239)]
 for i,j in GM.items():tab[j]=gfx(i)
 NG=add(W(*tab))
+# elenco delle animazioni con la posa in piedi: senza, chi si gira resta fermo a meta' passo
+sa=E.b(0x85061f0,56);q=0x839c718
+while F.u32(q):
+    if F.u32(q) in ANT:sa+=W(ANT[F.u32(q)])+F.b(q+4,4)
+    q+=8
+print('pose in piedi',len(sa)//8-7);repoint(0x85061f0,add(sa+bytes(8)),1)
 # tutti i personaggi "da folla" di Hoenn restano negli altri id
 hg=asm(f'''lsls r1,r1,#2; {KAN} ldr r0,=0x8502364; blo d; ldr r0,={NG}
  d: adds r1,r1,r0; ldr r0,[r1]; pop {{r1}}; bx r1

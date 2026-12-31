@@ -86,7 +86,7 @@ for g,n in enumerate(GF):
             elif k==(1,79) and i==1:ns=CAMPIONE
             else:ns=script(s)
             f2=fl if fl==0 else fm(fl)
-            b=bytearray(F.b(o,24));b[1]=GM[gx];b[2]=0
+            b=bytearray(F.b(o,24));b[1]=GM[gx];b[2]=0;b[9]=2 if b[9]==0x50 else b[9]     # 0x50: "passeggia piano" a Kanto, "marcia sul posto" a Hoenn
             b[16:20]=W(ns);b[20:22]=H(f2);ob+=b;cnt+=1
         if k==VER:
             ob+=bytes([len(O)+1,49 if False else GM[SAILF],0,0])+H(VS[0],VS[1])+bytes([3,8,0,0])+H(0,0)+W(VSC)+H(0,0);cnt+=1
