@@ -297,8 +297,11 @@ static void me(void){
  if(e.g!=Z->last.g||e.m!=Z->last.m){if(e.kind==5)VICINO=0;}
  Z->warped=0;Z->last=e;sendpos(&e);}
 /* ---------- accodamento: il mio personaggio ripete i passi del capogruppo */
+/* il comando di teletrasporto tiene le coordinate in un byte con segno: oltre 127 (Percorsi 111, 119, 121, 23, 17...) si finiva al centro della mappa */
+void n_lungo(void){u8*w=Z->pend;if(w[0]==0x69)w+=8;else w--;V16(0x20322e8)=w[5]|w[6]<<8;V16(0x20322ea)=w[7]|w[8]<<8;}
+static void lungo(volatile u8*w,int i){u32 f=(u32)n_lungo|1;w[i]=0x23;w[i+1]=f;w[i+2]=f>>8;w[i+3]=f>>16;w[i+4]=f>>24;w[i+5]=0x27;w[i+6]=0x6b;w[i+7]=2;}
 static void vai(struct E*e){volatile u8*w=(u8*)Z->pend;{u8*s=SB1();w[0]=0x69;w[1]=0x3f;w[2]=s[4];w[3]=s[5];w[4]=255;w[5]=s[0];w[6]=s[1];w[7]=s[2];w[8]=s[3];w+=8;}   /* 0x3f: da dove vengo, per le uscite "dinamiche" (ascensori) */
- w[1]=0x39;w[2]=e->g;w[3]=e->m;w[4]=255;w[5]=e->x;w[6]=e->x>>8;w[7]=e->y;w[8]=e->y>>8;w[9]=0x27;w[10]=0x6b;w[11]=2;ScriptContext_SetupScript((u32)Z->pend);LockPlayerFieldControls();}
+ w[1]=0x39;w[2]=e->g;w[3]=e->m;w[4]=255;w[5]=e->x;w[6]=e->x>>8;w[7]=e->y;w[8]=e->y>>8;lungo(w,9);ScriptContext_SetupScript((u32)Z->pend);LockPlayerFieldControls();}
 /* posto nella fila: 1 subito dietro al capogruppo, poi 2 e 3 */
 static int posto(void){int i,n=1;for(i=0;i<ME;i++)if(peerok(i)&&Z->p[i].lead==Z->lead)n++;return n;}
 static void segui(void){
@@ -370,7 +373,7 @@ void n_rispondi(void){u8 b[2];b[0]=Z->rq_from;int no=RES==1&&(Z->rq_op==1||Z->rq
 static void lega(int l){Z->lead=l;Z->fn=0;Z->home=Z->last;{u8 b=l;put(FOLLOW,&b,1);}if(l<4){struct E e=Z->p[l].at;e.kind=(e.g==Z->last.g&&e.m==Z->last.m)?1:5;Z->fq[0]=e;Z->fn=1;}}
 void n_segui(void){lega(Z->talk);}
 void n_stacca(void){u8 b=255;Z->lead=255;Z->fn=0;put(FOLLOW,&b,1);RES=(Z->home.g==Z->last.g&&Z->home.m==Z->last.m)?0:1;}
-void n_casa(void){volatile u8*w=(u8*)Z->pend;w[0]=0x39;w[1]=Z->home.g;w[2]=Z->home.m;w[3]=255;w[4]=Z->home.x;w[5]=Z->home.x>>8;w[6]=Z->home.y;w[7]=Z->home.y>>8;w[8]=0x27;w[9]=0x6b;w[10]=2;ScriptContext_SetupScript((u32)Z->pend);}
+void n_casa(void){volatile u8*w=(u8*)Z->pend;w[0]=0x39;w[1]=Z->home.g;w[2]=Z->home.m;w[3]=255;w[4]=Z->home.x;w[5]=Z->home.x>>8;w[6]=Z->home.y;w[7]=Z->home.y>>8;lungo(w,8);ScriptContext_SetupScript((u32)Z->pend);}
 /* 2 contro 2: il capogruppo invita gli altri due */
 void n_invita(void){int i;Z->ok=0;Z->no=0;for(i=0;i<4;i++)if(peerok(i)&&i!=Z->talk){u8 b[2];b[0]=i;b[1]=SV4;put(INV,b,2);}Z->ask_t=0;RES=0;}
 void n_inviti(void){int i,n=0;for(i=0;i<4;i++)n+=Z->ok>>i&1;{int m=0;for(i=0;i<4;i++)m+=peerok(i);if(SV4==7&&Z->talk<4&&(Z->ok&0x80)&&Z->no<m-1)Z->ok&=~0x80;}
@@ -509,3 +512,4 @@ void n_codice(void){int i,n=0;for(i=0;i<8&&LB->txt[i]!=255;i++){int k=LB->txt[i]
 void n_stato(void){RES=LB->st==2?1:LB->st==3?2:++Z->ask_t>1800*vel()?2:0;if(RES==1)codice();}
 void n_errore(void){RES=LB->st==3?LB->err:3;LB->st=0;if(RES==3)LB->cmd=3;}
 #include "rivincite.c"
+#include "caselle.c"

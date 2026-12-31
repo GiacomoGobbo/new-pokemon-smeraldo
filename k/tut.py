@@ -35,7 +35,7 @@ def tasti(j,k):
     if c==0x81afcb8:                                 # squadra: si sceglie a turno uno in forze, scrivendo il cursore
         if (k//126)%5==4:return 2 if (k//18)%2 else 0     # ogni tanto si esce dal menu
         f=(k//18)%7;q=[i for i in range(6) if L.r16(PP+100*i+0x56)] or [0]
-        if f==1:L.w8(0x203cec8+9,q[(k//126+j)%len(q)])
+        if f==1:L.w8(0x203cec8+9,q[_r.Random(k//126*7+j+SEME).randrange(len(q))])
         return {0:2,2:0,3:A,5:A,6:A}.get(f,0) if f else 2
     if inbat(r.e[j]):
         if G('MOSSA',0)!='0' and k>1000 and L.r8(0x2022fec)&4:      # tutti (o solo i nemici) usano questa mossa
@@ -87,6 +87,7 @@ def segui_lotta(n0):
         if EV=='picchi' and k%1500==700:r.rit=rg.choice((60,120))
         if EV=='picchi' and k%1500==1100:r.rit=int(G('RIT',6))
         if k%10==0 and k>900:diverge(k)
+        if k%15000==0:print('   k',k,'PS',[y for x,y in NOMI(0)[:3]],[y for x,y in NOMI(2)[:3]] if N>2 else '','|',[y for x,y in NOMI(1)[:3]],[y for x,y in NOMI(3)[:3]] if N>3 else '',flush=True)
         if k%10==0 and G('DUP',0)!='0':
             for j in VIVI:
                 p=PMS(j);z=(tuple(p),tuple(b8(j,0x203cf00+q) for q in range(3)),tuple(r.e[j].L.r16(0x202406e+2*q) for q in range(4)))
@@ -147,7 +148,7 @@ while time.time()-T0<TM and not male:
     r.im=r.im[-6:];gi+=1;k=segui_lotta(gi)
     if G('RAF2',''):os.environ['RAFF']='0'
     if k:esiti.append((k,[b8(j,OUT) for j in JJ]));controlla('dopo %d'%gi,pr)
-    if not k:break
+    if not k or G('UNA',0)!='0':break
     if EV in('cade','esce') :
         if EV=='esce' and V==3 and len(VIVI)>1 and 0 in VIVI:pass
         else:break

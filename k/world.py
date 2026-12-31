@@ -97,6 +97,7 @@ for g,n in enumerate(GF):
             b=bytearray(F.b(w,8))
             if b[7]!=127:b[7]=KB(b[7]) if b[7]<43 else b[7]
             if k in PORTA and w==Wp[PORTA[k]]:b[0:4]=H(12,8)
+            if k==(1,79) and b[5]==1:b[4]=0       # stanza del Campione: l'uscita aveva una quota diversa dal pavimento, non si tornava indietro
             wb+=b
         for q in EXW.get(k,[]):wb+=q
         bb=b'';nb=0

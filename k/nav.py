@@ -59,6 +59,11 @@ def sconfitta():
     pianta(0,16,8,14);lotta(1);r.passo(n=300);stato('dopo la sconfitta')
     for _ in range(12):premi(0,2,30)
     va(D_,2);stato('riparte dal centro')
+def perid(g,m,i,dopo=500):SC(0,b'\x39'+bytes([g,m,i])+H(0xffff)+H(0xffff)+b'\x27\x6c\x02');r.passo(n=dopo)
+def lungo():         # mappe piu' lunghe di 127 caselle: il compagno finiva al centro
+    perid(37,42,2);va(U_,2,300);stato('Percorso 23, in fondo');va(L_,2);stato('avanti')
+def diglett():
+    perid(35,37,0);stato('Grotta Diglett');perid(35,38,0);va(U_,1);va(D_,1);r.passo({0:D_},40);r.passo(n=400);stato('usciti dalla Grotta Diglett');va(D_,2);stato('fuori')
 def salto():
     pianta(0,16,8,4);va(D_,1);stato('sopra il dislivello');va(D_,1,40);stato('saltato');va(R_,1);va(D_,3);stato('dopo il salto')
 def grotta():

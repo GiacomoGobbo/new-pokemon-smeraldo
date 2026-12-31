@@ -42,7 +42,8 @@ def beh(b,enc):      # 0x2a = scalini all'aperto: nessun effetto (in Smeraldo 0x
     if 0x84<=b!=0x86 and b!=0x85:b=0
     if b in(0x81,0x82):b=0
     if b in(0x0a,0x0b,0x0c,0x0d):b=0
-    if enc==1 and b not in(2,3,8):return 0x0b
+    # nelle grotte uscite (0x60-0x69), gradini e bordi (0x30-0x3f) restano tali anche se la casella ha incontri
+    if enc==1 and b not in(2,3,8) and not 0x30<=b<=0x3f and not 0x60<=b<=0x69:return 0x0b
     return b
 TS={};TILE={}
 def tdata(t):
