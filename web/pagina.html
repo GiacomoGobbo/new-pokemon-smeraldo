@@ -34,17 +34,26 @@ table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:5px 0;border
 #tocco div{position:absolute;display:grid;place-items:center;background:var(--piano);border:1px solid var(--riga);font-weight:700;color:var(--spento)}#tocco div.giu{background:var(--verde);color:#04251a}
 @media (pointer:coarse){#tocco{display:block}footer .pc{display:none}body{grid-template-rows:auto 1fr auto auto}main{place-items:start center}}
 @media (pointer:coarse) and (orientation:landscape){#tocco{position:fixed;inset:auto 0 0 0;height:216px;opacity:.75;pointer-events:none}#tocco div{pointer-events:auto}footer{display:none}header{position:fixed;right:0;top:0;z-index:2;padding:4px}h1{display:none}body{grid-template-rows:1fr}main{place-items:center}}
+.mp{position:absolute;left:8px;top:8px;z-index:1;width:clamp(112px,30%,220px);background:var(--piano);border:1px solid var(--riga);border-radius:8px;overflow:hidden;opacity:.88;cursor:pointer;padding:0;color:var(--testo);text-align:left}.mp[hidden]{display:none}
+.mp canvas{width:100%;margin:0 auto;border-radius:0;aspect-ratio:240/128}.mp ul{list-style:none;margin:0;padding:0;font-size:12px;line-height:1.35}.mp li{display:flex;align-items:center;gap:5px;padding:2px 6px;white-space:nowrap}.mp li i{width:8px;height:8px;border-radius:50%;flex:none}.mp li span{overflow:hidden;text-overflow:ellipsis}
+.mp.grande{left:50%;transform:translateX(-50%);width:min(96%,600px);opacity:1;max-height:calc(100% - 12px);overflow:auto}.mp.grande ul{font-size:15px;padding:4px 0}.mp.grande li{padding:5px 12px}.mp.grande li b{margin-left:auto;font-weight:400;color:var(--spento)}
+#bmappa[aria-pressed=true]{border-color:var(--verde)}
+.mp li span+span{flex:none}.mp.grande{z-index:4}
+@media (pointer:coarse){.mp:not(.grande) ul{font-size:11px}}
+@media (pointer:coarse) and (orientation:landscape){.mp:not(.grande){left:auto;right:8px;top:90px;width:116px}.mp:not(.grande) li{padding:0 6px}}
+@media (pointer:coarse){.mp.grande ul{font-size:13px;padding:2px 0}.mp.grande li{padding:2px 10px}}
 @media (prefers-reduced-motion:reduce){#avviso{transition:none}}
 </style></head><body>
-<header><h1>New Pokemon Smeraldo</h1><div id="lobby"><span>Lobby</span><b id="cod"></b><span id="quanti"></span><button id="copia" type="button">Copia</button><button id="mic" type="button" aria-pressed="false">Microfono: no</button><span id="voci"></span></div><div id="vel" role="group" aria-label="Velocità di gioco"><button type="button" data-v="2" aria-pressed="false">x2</button><button type="button" data-v="3" aria-pressed="false">x3</button></div></header>
-<main><canvas id="c" width="240" height="160"></canvas></main>
+<header><h1>New Pokemon Smeraldo</h1><div id="lobby"><span>Lobby</span><b id="cod"></b><span id="quanti"></span><button id="copia" type="button">Copia</button><button id="mic" type="button" aria-pressed="false">Microfono: no</button><button id="bmappa" type="button" aria-pressed="true">Mappa</button><span id="voci"></span></div><div id="vel" role="group" aria-label="Velocità di gioco"><button type="button" data-v="2" aria-pressed="false">x2</button><button type="button" data-v="3" aria-pressed="false">x3</button></div></header>
+<main><canvas id="c" width="240" height="160"></canvas><div class="mp" id="mappa" role="button" tabindex="-1" aria-label="Mappa dei giocatori: tocca per ingrandire o rimpicciolire" hidden><canvas></canvas><ul></ul></div></main>
 <div id="tocco" aria-hidden="true"></div>
 <footer><label class="b">Carica salvataggio<input id="file" type="file" accept=".sav,.srm"></label><button id="scarica" type="button">Scarica salvataggio</button><button id="muto" type="button">Audio: sì</button><button id="pieno" type="button" class="pc">Schermo intero</button><button id="aiuto" type="button">Comandi</button><button id="sblocca" type="button">Sblocca</button><button id="diagnosi" type="button" hidden>Scarica diagnosi</button><span id="sal" role="status"></span></footer>
 <div id="avviso" role="status"></div>
-<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 16 (caccia nell’erba con capogruppo)</p></div></div>
+<div class="velo" id="inizio"><div class="carta"><h2>New Pokemon Smeraldo</h2><p id="stato">Preparo il gioco...</p><div class="fila"><button class="forte" id="gioca" type="button" disabled>Gioca</button><label class="b">Carica un salvataggio .sav<input id="file0" type="file" accept=".sav,.srm"></label></div><p style="margin-top:18px">Per giocare con gli amici apri il menu del gioco e scegli <b style="color:var(--verde)">ONLINE</b>.</p><p style="font-size:13px">Versione 17 (caccia nell’erba con capogruppo)</p></div></div>
 <div class="velo" id="guida" hidden><div class="carta"><h2>Comandi</h2><table><tr><td>Muoversi</td><td>Frecce</td></tr><tr><td>A (conferma, parla)</td><td>X</td></tr><tr><td>B (annulla, corri)</td><td>Z</td></tr><tr><td>Start (menu)</td><td>Invio</td></tr><tr><td>Select</td><td>Backspace</td></tr><tr><td>L / R</td><td>A / S</td></tr><tr><td>Gioco veloce (non in lobby)</td><td>Spazio premuto</td></tr></table><p>Funziona anche un controller collegato al computer.</p><p>Il gioco si conserva in questo browser quando salvi dal menu con SALVA. Ogni tanto scarica anche una copia: se cancelli i dati del browser, quella resta.</p><p style="font-size:13px">Emulatore: mGBA 0.10.2 di Vicki Pfau e altri, licenza MPL 2.0, codice su github.com/mgba-emu/mgba. Collegamento: PeerJS, licenza MIT.</p><div class="fila"><button id="chiudi" type="button">Chiudi</button></div></div></div>
 <script>/*MGBA*/</script>
 <script>/*PEER*/</script>
+<script id="mappe" type="application/json">/*MAPPE*/</script>
 <script id="rom" type="application/octet-stream">/*ROM*/</script>
 <script>
 "use strict";
@@ -325,6 +334,34 @@ function vociMostra(){const b=$("mic");b.textContent=V.chiede?"Microfono...":V.m
  const n=ids.length+":"+(L.modo&&L.dentro);if(n!==V.ult){V.ult=n;misura()}}
 setInterval(()=>{if(!V.cl.size)return;for(const v of V.cl.values()){const p=v.call&&v.call.peerConnection;v.parla=performance.now()-(v.quando||-1e9)<600;if(!p||!v.audio)continue;p.getStats().then(q=>{q.forEach(x=>{if(x.type==="inbound-rtp"&&(x.kind||x.mediaType)==="audio"&&x.totalSamplesDuration!=null){const dt=x.totalSamplesDuration-(v.sd||0),de=x.totalAudioEnergy-(v.se||0);v.sd=x.totalSamplesDuration;v.se=x.totalAudioEnergy;if(dt>0&&Math.sqrt(Math.max(0,de)/dt)>.008)v.quando=performance.now()}})}).catch(()=>{})}
  if(V.an){const d=new Uint8Array(V.an.fftSize);V.an.getByteTimeDomainData(d);let q=0;for(const x of d)q=Math.max(q,Math.abs(x-128));V.livello=q/128}$("mic").style.boxShadow=V.mic&&V.livello>.04?"0 0 0 3px rgba(53,208,143,.45)":"";vociMostra()},250);
+/* ---------- mappa dei giocatori della lobby, sopra il gioco: posizioni dalla memoria del gioco, regioni da mappe.json */
+const MP={d:null,img:[],si:true,reg:null,ult:0,REG:["Hoenn","Kanto","Isole 1-3","Isole 4-5","Isole 6-7"],COL:["#f2c14e","#5aa9ff","#ff7ab6","#c39bff"]};
+try{MP.si=localStorage.getItem("nps-mappa")!=="0"}catch(e){}
+/* dov'e' un giocatore: {r regione o -1, x, y in pixel della mappa, luogo} */
+function dove(g,mp,x,y){const v=MP.d.map[g+"."+mp];if(!v)return{r:-1,luogo:""};const luogo=(MP.d.sez[v[0]]||[])[5]||"";
+ if(v.length===5){const[r,sx,sy,w,h]=MP.d.sez[v[3]],q=(p,n,d)=>(Math.min(Math.max(p,0)+.5,n)/n)*d*8;return{r,x:8*(sx+1)+q(x,v[1],w),y:8*(sy+2)+q(y,v[2],h),luogo}}
+ return v.length===4?{r:v[1],x:v[2],y:v[3],luogo}:{r:-1,luogo}}
+function giocatoriDove(){const o=[],io=ioId(),b=r32(0x3005d8c);if(b)o.push({i:io,io:true,...dove(m._r8(b+4),m._r8(b+5),m._r16(b)<<16>>16,m._r16(b+2)<<16>>16)});
+ for(let i=0;i<4;i++){const p=Z+0x2010+i*0xa8;if(i===io||!g8(p+0x83))continue;const g=g8(p),n=g8(p+1),x=g16(p+4)<<16>>16,y=g16(p+6)<<16>>16;o.push({i,nome:nomeDi(i),...(g||n||x||y?dove(g,n,x,y):{r:-1,luogo:""})})}return o}
+const sulCampo=()=>{const c=(r32(0x30022c4)&~1)>>>0;return c===0x8085e70||c===0x8085e5c};
+function mappaMostra(){const q=$("mappa"),c=q.firstChild,u=q.lastChild,den=parti&&L.modo&&L.dentro&&pronta();$("bmappa").setAttribute("aria-pressed",MP.si);
+ if(!den||!MP.si||!sulCampo()||g8(Z+0x23b6)){q.hidden=true;return}
+ if(!MP.d){try{MP.d=JSON.parse($("mappe").textContent)}catch(e){MP.si=false;return}MP.img=MP.d.img.map(s=>{const i=new Image();i.src=s;return i})}
+ const G=giocatoriDove(),mio=G.find(g=>g.io),big=q.classList.contains("grande");if(mio&&mio.r>=0)MP.ult=mio.r;const reg=big&&MP.reg!==null?MP.reg:MP.ult;q.hidden=false;
+ /* grande: la mappa si restringe finche' ci sta anche l'elenco */
+ c.style.width=big?Math.max(150,Math.min(q.clientWidth,(q.parentNode.clientHeight-16-(8+G.length*(matchMedia("(pointer:coarse)").matches?22:32)))*240/128))+"px":"";
+ const W=c.clientWidth,d=devicePixelRatio||1,w=Math.round(W*d),h=Math.round(w*128/240);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const x=c.getContext("2d"),k=w/240,im=MP.img[reg];x.imageSmoothingEnabled=false;x.fillStyle="#7ab8f0";x.fillRect(0,0,w,h);if(im&&im.complete)x.drawImage(im,0,12,240,128,0,0,w,h);
+ const f=[],R=(big?6.5:4.5)*d;for(const g of[...G.filter(g=>!g.io),...G.filter(g=>g.io)]){if(g.r!==reg)continue;let a=g.x*k,b=(g.y-12)*k,n=0;
+  while(n<4&&f.some(p=>Math.hypot(p[0]-a,p[1]-b)<R*1.5)){n++;a+=R*1.7;if(a>w-R)a-=R*5}f.push([a,b]);
+  x.beginPath();x.arc(a,b,R,0,7);x.fillStyle=g.io?"#fff":MP.COL[g.i];x.fill();x.lineWidth=1.6*d;x.strokeStyle="#0b1512";x.stroke()}
+ /* piccola: solo chi e' in un'altra regione; grande: tutti, con il luogo */
+ const righe=big?G:G.filter(g=>!g.io&&g.r!==reg),t=righe.map(g=>[g.i,g.io?"Tu":g.nome,big?g.luogo+(g.r>=0&&g.r!==reg?" · "+MP.REG[g.r]:""):g.r>=0?MP.REG[g.r]:g.luogo].join("|")).join("\n")+big;
+ if(u.dataset.t!==t){u.dataset.t=t;u.textContent="";for(const g of righe){const l=document.createElement("li"),i=document.createElement("i"),n=document.createElement("span"),b=document.createElement(big?"b":"span");i.style.background=g.io?"#fff":MP.COL[g.i];
+  n.textContent=g.io?"Tu":g.nome;b.textContent=big?(g.luogo||"posto sconosciuto")+(g.r>=0&&g.r!==reg?" · "+MP.REG[g.r]:""):g.r>=0?MP.REG[g.r]:g.luogo;l.append(i,n,b);if(big&&g.r>=0)l.onclick=e=>{e.stopPropagation();MP.reg=g.r;mappaMostra()};u.append(l)}}}
+$("mappa").onclick=()=>{$("mappa").classList.toggle("grande");MP.reg=null;mappaMostra()};
+$("bmappa").onclick=e=>{e.target.blur();MP.si=!MP.si;try{localStorage.setItem("nps-mappa",MP.si?"1":"0")}catch(x){}mappaMostra()};
+setInterval(mappaMostra,250);
 /* ---------- avvio */
 function pronto(sav){mettiSav(sav||new Uint8Array(0));$("stato").textContent=sav?"Salvataggio pronto: scegli CONTINUA nel gioco.":"Nuova partita. Se hai già un salvataggio, caricalo qui.";$("gioca").disabled=false}
 async function prepara(){try{const t=$("rom").textContent.trim();$("rom").textContent="";const z=Uint8Array.from(atob(t),c=>c.charCodeAt(0));const rom=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());

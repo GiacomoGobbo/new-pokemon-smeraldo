@@ -508,3 +508,4 @@ void n_tasti(void){LB->txt[0]=255;DoNamingScreen(5,LB->txt,0,0,0,CB2_ReturnToFie
 void n_codice(void){int i,n=0;for(i=0;i<8&&LB->txt[i]!=255;i++){int k=LB->txt[i];if(k>=0xbb&&k<0xd5)k+='A'-0xbb;else if(k>=0xd5&&k<0xef)k+='A'-0xd5;else continue;if(n<6)LB->code[n]=k;n++;}RES=n==0?2:n==6?1:0;if(n==6)comando(2);}
 void n_stato(void){RES=LB->st==2?1:LB->st==3?2:++Z->ask_t>1800*vel()?2:0;if(RES==1)codice();}
 void n_errore(void){RES=LB->st==3?LB->err:3;LB->st=0;if(RES==3)LB->cmd=3;}
+#include "rivincite.c"

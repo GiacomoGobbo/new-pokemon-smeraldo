@@ -1,10 +1,10 @@
 const {chromium}=require('playwright');const fs=require('fs');
-const F='file://'+encodeURI(process.env.HT||(__dirname+'/New Pokemon Smeraldo Online.html'));
-const SAV=process.env.SV||(__dirname+'/../k/episodio.sav');
+const F='file://'+encodeURI(process.env.HT||'/tmp/claude-0/s/068323857659/scratchpad/web/New Pokemon Smeraldo Online.html');
+const SAV=process.env.SV||'/home/user/smeraldo/New Pokemon Smeraldo.sav';
 const zz=t=>new Promise(r=>setTimeout(r,t));
 async function apri(n,o={}){const b=await chromium.launch({args:o.args||['--autoplay-policy=no-user-gesture-required']});const P=[];
- for(let i=0;i<n;i++){const c=await b.newContext({viewport:{width:760,height:600},...o});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR'+i,e.message));p.on('console',m=>{if(m.type()=='error')console.log('con'+i,m.text())});if(o.init)await p.addInitScript(o.init);await p.goto(o.file&&o.file[i]?o.file[i]:F);await p.waitForFunction(()=>!document.getElementById('gioca').disabled,null,{timeout:30000});
-  await p.setInputFiles('#file0',SAV);await zz(300);await p.click('#gioca');P.push(p)}
+ for(let i=0;i<n;i++){const c=await b.newContext({viewport:{width:760,height:600},...o});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR'+i,e.message));p.on('console',m=>{if(m.type()=='error')console.log('con'+i,m.text())});if(process.env.INIT)await p.addInitScript(process.env.INIT);if(o.init)await p.addInitScript(o.init);await p.goto(o.file&&o.file[i]?o.file[i]:F);await p.waitForFunction(()=>!document.getElementById('gioca').disabled,null,{timeout:30000});
+  await p.setInputFiles('#file0',(o.sav&&o.sav[i])||SAV);await zz(300);await p.click('#gioca');P.push(p)}
  return {b,P}}
 const cb=p=>p.evaluate(()=>m._r32(0x30022c4)&~1);
 async function k(p,t,d=80,g=250){await p.keyboard.down(t);await zz(d);await p.keyboard.up(t);await zz(g)}

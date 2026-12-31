@@ -22,6 +22,7 @@ The game itself, and the web page around it, are in Italian.
 ### New Pokémon and events
 
 - Magnezone, Dusknoir, Electivire and Magmortar; Pokémon that used to evolve by trading now evolve by level
+- Red dots on the PokéNav map mark trainers who want a rematch
 - Regigigas, a post-game battle that only starts with Regirock, Regice and Registeel in your party
 - A story episode about the origins of Deoxys
 
@@ -29,6 +30,7 @@ The game itself, and the web page around it, are in Italian.
 
 - Lobbies for up to 4 players, joined with a six-letter code
 - See each other on the map, and talk through voice chat
+- A small region map over the game shows where everyone in the lobby is; tap it for names and places (browser version)
 - Battles: 1 vs 1, doubles, 2 vs 1, 2 vs 2, or teaming up against two trainers
 - Walking in line as a pair? Trainers who want a double battle now fight both of you together
 - Hunt together: one player leads through the tall grass, the others follow in line and join the battle
@@ -60,6 +62,7 @@ The game itself, and the web page around it, are in Italian.
 | `k/build.py`, `k/world.py`, `k/stanze.py`, `k/volo.py`, `k/fly.c` | merging Kanto and the Sevii Islands, and flying between regions |
 | `k/dlc.py`, `k/dlc.c`, `k/dlc_art.py` | Deoxys episode |
 | `k/net.c`, `k/net.py` | online play inside the ROM |
+| `k/mappe.py`, `k/rivincite.c` | places on the region maps: rematch dots and online map |
 | `k/salva.py` | fast saving and battle fixes |
 | `web/pagina.html`, `web/w.c`, `web/mk.sh`, `web/mkh.py` | browser page |
 | `amici.lua` | online play with mGBA on a computer |

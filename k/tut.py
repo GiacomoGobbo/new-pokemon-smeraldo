@@ -13,6 +13,11 @@ def squadre():
         for i in range(0,600,4):L.w32(PP+i,0)
         L.w8(PC,0)
         for _ in range(SQ[j]):runscript(r.e[j],b'\x79'+pack('<HBHIIB',rg.choice(SPEC),rg.randint(*LV),0,0,0,0)+b'\x02');r.passo(n=6)
+        if G('MM',0)!='0':
+            for i in range(SQ[j]):
+                for z in range(4):runscript(r.e[j],b'\x7b'+pack('<BBH',i,z,rg.choice([rg.randint(1,354),rg.randint(1,354),57,85,53,89,58]))+b'\x02');r.passo(n=3)
+                if i>1 and rg.random()<.25:L.w16(PP+100*i+0x56,rg.choice([0,1]))
+                elif rg.random()<.2:L.w32(PP+100*i+0x50,rg.choice([8,16,64,3]))
 # un giocatore puo' congelarsi (scheda in secondo piano)
 t2=open(S_+'/k/tn2.py').read();a="                x.run(1,(keys or {}).get(j,0))\n";assert a in t2
 t2=t2.replace(a,"                if s.t<GELO.get(j,0):continue\n"+a);GELO={}
@@ -42,6 +47,24 @@ def tasti(j,k):
         return rg.choice([A]*9+[D_,L_,2,8])
     if c==OW:return 2 if b8(j,CTL) else 0
     return rg.choice([A,A,A,2,8,D_])
+EP=0x2024744
+def lati():
+    # ogni copia: (squadra del lato 0, squadra del lato 1), viste dal proprio lato
+    o=[]
+    for j in JJ:
+        L=r.e[j].L;f=[tuple((L.r8(a+100*i+0x54),L.r16(a+100*i+0x56)) for i in range(6)) for a in(PP,EP)]
+        id_=L.r16(0x20229e8+28*L.r8(Z_+0x23b8)+0x18);o.append(tuple(f if id_%2==0 else f[::-1]))
+    return o
+DV=[0]
+def diverge(k):
+    if V not in(6,7) or not all(nb(j) and inbat(r.e[j]) and not r.e[j].L.r32(0x2024068)&~0xf for j in JJ):DV[0]=0;return
+    v=lati();DV[1:]=[DV[1]+1 if len(DV)>1 else 1]
+    if all(x==v[0] for x in v):DV[0]=0;return
+    DV[0]+=1
+    if DV[0]==60:
+        print('   DIVERGENZA a',k)
+        for x in v:print('     ',x)
+        err('divergenza a %d'%k)
 def segui_lotta(n0):
     os.environ['RAFF']=G('RAF2',G('RAFF','0'))      # RAF2: a raffica solo in lotta (nei menu il robot sbaglierebbe voce)
     vv={};ult=r.t;k=0;ks={};fin=0;vis=set();q0=r.t;ev=rg.randint(300,3500) if EV else 0;hanno=set()
@@ -63,6 +86,7 @@ def segui_lotta(n0):
             r.foto('evento');ult=r.t
         if EV=='picchi' and k%1500==700:r.rit=rg.choice((60,120))
         if EV=='picchi' and k%1500==1100:r.rit=int(G('RIT',6))
+        if k%10==0 and k>900:diverge(k)
         if k%10==0 and G('DUP',0)!='0':
             for j in VIVI:
                 p=PMS(j);z=(tuple(p),tuple(b8(j,0x203cf00+q) for q in range(3)),tuple(r.e[j].L.r16(0x202406e+2*q) for q in range(4)))
@@ -133,4 +157,4 @@ if V==3 and not male and 0 in VIVI and EV!='cade' and k:
     if not any(nb(j) or cb(j)!=OW for j in VIVI) and any(abs(p[j][2]-p[0][2])+abs(p[j][3]-p[0][3])>4 for j in VIVI):err('fila rotta %s lead %s'%(p,[lead(j) for j in JJ]))
 r.foto('fine');NOME='tut_%d_%s%d'%(V,EV,SEME);r.im=r.im[-12:];r.salva(NOME+'.png',2)
 if male:[r.e[j].L.e_save(('k/%s_%d.st'%(NOME,j)).encode()) for j in JJ]
-print('RIS','MALE' if male else 'bene','V',V,'N',N,'SQ',SQ,'LV',LV,'EV',EV or '-','RIT',G('RIT',6),'seme',SEME,'lotte',esiti,'%.0fs'%(time.time()-T0))
+print('confronti fra le copie',DV[1:]);print('RIS','MALE' if male else 'bene','V',V,'N',N,'SQ',SQ,'LV',LV,'EV',EV or '-','RIT',G('RIT',6),'seme',SEME,'lotte',esiti,'%.0fs'%(time.time()-T0))
